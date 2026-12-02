@@ -1,0 +1,661 @@
+<!DOCTYPE html><html lang="en" data-astro-cid-hkbrpulz><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pressing a Pipette Button with a Robot Hand: RL Techniques and Lessons | Tech Blog</title><meta name="description" content="Techniques used to train an RL policy that picks up a pipette with a robot hand, regrasps it, and presses its button with the thumb (parallel PPO, teacher-student distillation, RMA, domain randomization, residual policies, reward design, start-state curricula, skill chaining, sim-to-real), with the lessons each taught, backed by real numbers."><meta property="og:title" content="Pressing a Pipette Button with a Robot Hand: RL Techniques and Lessons"><meta property="og:description" content="Techniques used to train an RL policy that picks up a pipette with a robot hand, regrasps it, and presses its button with the thumb (parallel PPO, teacher-student distillation, RMA, domain randomization, residual policies, reward design, start-state curricula, skill chaining, sim-to-real), with the lessons each taught, backed by real numbers."><meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e131b" media="(prefers-color-scheme: dark)"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" hreflang="ko" href="/ko/study/robot-hand-pipette-rl-lessons/"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"><script>
+      // 깜빡임 방지: 렌더 전에 테마 결정 (저장값 > 시스템 설정)
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {}
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.BJamWqg3.css"><style>.tagpath[data-astro-cid-jjfiepte]{font-size:var(--step--1);color:var(--ink-3);flex-wrap:wrap;align-items:baseline;gap:0 .3em;line-height:1.6;text-decoration:none;display:inline-flex}.leaf[data-astro-cid-jjfiepte]{color:var(--ink-2);font-weight:500}.sep[data-astro-cid-jjfiepte]{opacity:.55}.tagpath[data-astro-cid-jjfiepte]:hover .leaf[data-astro-cid-jjfiepte]{color:var(--ink);text-underline-offset:.2em;text-decoration:underline}.row[data-astro-cid-gc2g3jd6]{border-top:1px solid var(--rule);grid-template-columns:8.5rem 1fr;gap:.25rem 1.5rem;padding-block:1.6rem;display:grid}.meta[data-astro-cid-gc2g3jd6]{font-size:var(--step--1);color:var(--ink-3);font-variant-numeric:tabular-nums;flex-direction:column;gap:.15rem;padding-top:.3rem;display:flex}.type[data-astro-cid-gc2g3jd6]{color:var(--type);align-items:center;gap:.45rem;font-weight:600;display:inline-flex}.type[data-astro-cid-gc2g3jd6]:before{content:"";background:var(--type);border-radius:2px;width:.5rem;height:.5rem}.pending[data-astro-cid-gc2g3jd6]{color:var(--ink-3);align-self:flex-start;font-size:.75rem}.draft[data-astro-cid-gc2g3jd6]{border:1px dashed var(--rule-strong);border-radius:4px;align-self:flex-start;margin-top:.3rem;padding:0 .4rem;font-size:.75rem}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-2);margin:0;font-weight:600;line-height:1.35}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]{background-image:linear-gradient(var(--type), var(--type));background-position:0 100%;background-repeat:no-repeat;background-size:0 2px;text-decoration:none;transition:background-size .2s}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:hover,.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:focus-visible{background-size:100% 2px}.summary[data-astro-cid-gc2g3jd6]{max-width:62ch;color:var(--ink-2);margin:.45rem 0 0}.tags[data-astro-cid-gc2g3jd6]{flex-wrap:wrap;gap:.1rem 1.1rem;margin:.6rem 0 0;padding:0;list-style:none;display:flex}@media (width<=640px){.row[data-astro-cid-gc2g3jd6]{grid-template-columns:1fr;padding-block:1.25rem}.meta[data-astro-cid-gc2g3jd6]{flex-flow:wrap;gap:.75rem;padding-top:0}.draft[data-astro-cid-gc2g3jd6]{margin-top:0}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-1)}}
+</style><link rel="stylesheet" href="/_astro/_slug_.y0bcMRw3.css"></head><body data-astro-cid-hkbrpulz><a class="skip" href="#main" data-astro-cid-hkbrpulz>Skip to content</a><header class="site-header wrap" data-astro-cid-nen7h5rs><a class="wordmark" href="/en/" translate="no" data-astro-cid-nen7h5rs>Tech Blog</a><nav class="nav" aria-label="Main" data-astro-cid-nen7h5rs><ul data-astro-cid-nen7h5rs><li data-type="paper" data-astro-cid-nen7h5rs><a href="/en/papers/" data-astro-cid-nen7h5rs>Papers</a></li><li data-type="study" data-astro-cid-nen7h5rs><a href="/en/study/" aria-current="page" data-astro-cid-nen7h5rs>Study</a></li><li data-type="dev" data-astro-cid-nen7h5rs><a href="/en/dev/" data-astro-cid-nen7h5rs>Dev</a></li><li data-type="clip" data-astro-cid-nen7h5rs><a href="/en/clips/" data-astro-cid-nen7h5rs>Clips</a></li><li data-astro-cid-nen7h5rs><a href="/en/graph/" data-astro-cid-nen7h5rs>Graph</a></li><li data-astro-cid-nen7h5rs><a href="/en/tags/" data-astro-cid-nen7h5rs>Tags</a></li></ul></nav><div class="tools" data-astro-cid-nen7h5rs><button class="icon-btn" type="button" data-search-open aria-label="Search" aria-keyshortcuts="/" data-astro-cid-nen7h5rs><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg></button><a class="lang" href="/ko/study/robot-hand-pipette-rl-lessons/" hreflang="ko" aria-label="Read in Korean" data-astro-cid-nen7h5rs>한국어</a><button class="icon-btn" type="button" data-theme-toggle data-label-light="Switch to light mode" data-label-dark="Switch to dark mode" aria-label="Switch to dark mode" data-astro-cid-nen7h5rs><svg class="sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg><svg class="moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" data-astro-cid-nen7h5rs></path></svg></button></div></header><script type="module">var e=document.querySelector(`[data-theme-toggle]`),t=document.documentElement,n=()=>{let n=t.dataset.theme===`dark`;document.querySelectorAll(`meta[name="theme-color"]`).forEach(e=>{e.setAttribute(`content`,n?`#0e131b`:`#f4f6f9`),e.removeAttribute(`media`)}),e.setAttribute(`aria-label`,(n?e.dataset.labelLight:e.dataset.labelDark)??``),e.setAttribute(`aria-pressed`,String(n))};n(),e.addEventListener(`click`,()=>{t.dataset.theme=t.dataset.theme===`dark`?`light`:`dark`;try{localStorage.setItem(`theme`,t.dataset.theme)}catch{}n()});</script><main id="main" data-astro-cid-hkbrpulz><article class="post wrap" data-type="study" data-pagefind-body data-astro-cid-krmc5xkp><header class="head" data-astro-cid-krmc5xkp><div class="meta" data-astro-cid-krmc5xkp><a class="type" href="/en/study/" data-pagefind-ignore data-astro-cid-krmc5xkp>Study</a><time datetime="2026-12-02" data-astro-cid-krmc5xkp>Dec 2, 2026</time></div><h1 data-astro-cid-krmc5xkp>Pressing a Pipette Button with a Robot Hand: RL Techniques and Lessons</h1><p class="summary" data-astro-cid-krmc5xkp>Techniques used to train an RL policy that picks up a pipette with a robot hand, regrasps it, and presses its button with the thumb (parallel PPO, teacher-student distillation, RMA, domain randomization, residual policies, reward design, start-state curricula, skill chaining, sim-to-real), with the lessons each taught, backed by real numbers.</p><ul class="tags" data-pagefind-ignore data-astro-cid-krmc5xkp><li data-astro-cid-krmc5xkp><a class="tagpath" href="/en/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Method</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Reinforcement Learning</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/en/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Method</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Sim-to-Real</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/en/tags/method/training/distillation/" title="method/training/distillation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Method</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="parent" data-astro-cid-jjfiepte>Training</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Distillation</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/en/tags/method/training/curriculum-learning/" title="method/training/curriculum-learning" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Method</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="parent" data-astro-cid-jjfiepte>Training</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Curriculum Learning</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/en/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Field</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Manipulation</span></a></li></ul><div class="tags-editor" hidden data-dir="content/study/robot-hand-pipette-rl-lessons" data-pagefind-ignore data-astro-cid-krmc5xkp></div></header><div class="columns" data-astro-cid-krmc5xkp><div class="prose" data-astro-cid-krmc5xkp><p class="note" data-astro-cid-krmc5xkp>Machine-translated from the Korean original.</p><details class="toc-inline" data-pagefind-ignore data-astro-cid-krmc5xkp><summary data-astro-cid-krmc5xkp>Contents</summary><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#s0" data-astro-cid-krmc5xkp>00 The task at a glance</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s1" data-astro-cid-krmc5xkp>01 PPO + massively parallel simulation</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s2" data-astro-cid-krmc5xkp>02 Privileged teacher → student distillation</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s3" data-astro-cid-krmc5xkp>03 RMA: estimating the environment from joint history</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s4" data-astro-cid-krmc5xkp>04 Domain randomization</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s5" data-astro-cid-krmc5xkp>05 Residual policies on a reference motion vs. free policies</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s6" data-astro-cid-krmc5xkp>06 Design rewards, but compare with evaluation metrics</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s7" data-astro-cid-krmc5xkp>07 Saved start states and reverse curricula</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s8" data-astro-cid-krmc5xkp>08 Skill chaining and the hand-off problem</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-1" data-astro-cid-krmc5xkp>Incident: right position, 0 %</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s9" data-astro-cid-krmc5xkp>09 Sim-to-real: first runs on the real robot</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s10" data-astro-cid-krmc5xkp>10 Hand torque and current (heat)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s11" data-astro-cid-krmc5xkp>11 Lessons from running experiments</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s12" data-astro-cid-krmc5xkp>12 Summary</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#refs" data-astro-cid-krmc5xkp>📚 References</a></li></ol></details><style>
+.rawhtml { --fg: var(--ink); --text: var(--ink); --muted: var(--ink-3); --line: var(--rule); --border: var(--rule) }
+.rawhtml :is(h2, h3) > span:first-child:not(:only-child) { margin-right: 0.5em }
+.rawhtml { --acc: #2f6bd8; --acc-soft: #e2ebfb; --warm: #c9701c; --warm-soft: #fbecd9; --green: #23875a; --green-soft: #dcf1e6; --red: #c24141; --red-soft: #f9e0e0; --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100 }
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) .rawhtml { --acc: #6d9cf0; --acc-soft: #1f2d48; --warm: #e7a15a; --warm-soft: #3a2b1a; --green: #5cc493; --green-soft: #183527; --red: #e57777; --red-soft: #3d1f22; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500 }
+}
+:root[data-theme="dark"] .rawhtml { --acc: #6d9cf0; --acc-soft: #1f2d48; --warm: #e7a15a; --warm-soft: #3a2b1a; --green: #5cc493; --green-soft: #183527; --red: #e57777; --red-soft: #3d1f22; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500 }
+.rawhtml h2 .num { font-family: var(--font-mono); font-size: .95rem; color: var(--acc); background: var(--acc-soft); border-radius: 6px; padding: 2px 8px }
+.rawhtml .lead { color: var(--muted); margin: 0 }
+.rawhtml .meta { color: var(--muted); font-size: .9rem; margin-top: 12px }
+.rawhtml nav.toc { margin: 32px 0 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px }
+.rawhtml nav.toc ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 16px }
+.rawhtml nav.toc a { text-decoration: none; color: var(--fg); font-size: .95rem }
+.rawhtml nav.toc a:hover { color: var(--acc) }
+.rawhtml nav.toc .n { font-family: var(--font-mono); color: var(--muted); margin-right: 8px; font-size: .85rem }
+.rawhtml figure { position: relative; margin: 24px 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px }
+.rawhtml figure svg { display: block; width: 100%; height: auto }
+.rawhtml figcaption { color: var(--muted); font-size: .88rem; margin-top: 12px }
+.rawhtml figcaption b { color: var(--fg) }
+.rawhtml td.num, .rawhtml th.num { text-align: right; font-family: var(--font-mono); font-size: .86rem }
+.rawhtml .table-wrap { overflow-x: auto }
+.rawhtml pre .c { color: var(--muted) }
+.rawhtml .callout { border-left: 4px solid var(--acc); background: var(--acc-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0 }
+.rawhtml .callout.warm { border-color: var(--warm); background: var(--warm-soft) }
+.rawhtml .callout.green { border-color: var(--green); background: var(--green-soft) }
+.rawhtml .robot { border: 1px dashed var(--line); border-radius: 10px; padding: 12px 16px; margin: 16px 0; background: var(--surface) }
+.rawhtml .robot > b:first-child { color: var(--green) }
+.rawhtml .formula { font-family: var(--font-mono); font-size: 1.02rem; text-align: center; padding: 16px 8px; margin: 16px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; white-space: nowrap; line-height: 1.9 }
+.rawhtml .formula .lbl { display: block; font-family: var(--font-sans); font-size: .82rem; color: var(--muted) }
+.rawhtml .hl-a { color: var(--acc); font-weight: 600 }
+.rawhtml .hl-w { color: var(--warm); font-weight: 600 }
+.rawhtml svg text { font-family: var(--font-sans); font-size: 13px; fill: var(--fg) }
+.rawhtml svg .mut { fill: var(--muted); font-size: 12px }
+.rawhtml svg .small { font-size: 11px }
+.rawhtml svg .bold { font-weight: 700 }
+.rawhtml svg .mono { font-family: var(--font-mono) }
+.rawhtml .s-box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5 }
+.rawhtml .s-acc { fill: var(--acc-soft); stroke: var(--acc); stroke-width: 1.5 }
+.rawhtml .s-warm { fill: var(--warm-soft); stroke: var(--warm); stroke-width: 1.5 }
+.rawhtml .s-green { fill: var(--green-soft); stroke: var(--green); stroke-width: 1.5 }
+.rawhtml .s-red { fill: var(--red-soft); stroke: var(--red); stroke-width: 1.5 }
+.rawhtml .s-frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 5 4 }
+.rawhtml .s-line { fill: none; stroke: var(--muted); stroke-width: 1.5 }
+.rawhtml .s-accline { fill: none; stroke: var(--acc); stroke-width: 2 }
+.rawhtml .s-warmline { fill: none; stroke: var(--warm); stroke-width: 2 }
+.rawhtml .s-ahead { fill: var(--muted) }
+.rawhtml .s-ahead-acc { fill: var(--acc) }
+.rawhtml .s-ahead-warm { fill: var(--warm) }
+.rawhtml .grid { stroke: var(--line); stroke-width: 1 }
+.rawhtml .axis { stroke: var(--muted); stroke-width: 1 }
+.rawhtml .control { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: .92rem }
+.rawhtml .control input[type="range"] { flex: 1; min-width: 140px; accent-color: var(--acc) }
+.rawhtml .control output { font-family: var(--font-mono); min-width: 3em }
+.rawhtml .control label { display: inline-flex; align-items: center; gap: 6px }
+.rawhtml .btn { font: inherit; font-size: .86rem; padding: 5px 12px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: var(--bg); color: var(--fg) }
+.rawhtml .btn:hover { border-color: var(--acc) }
+.rawhtml .btn.on { border-color: var(--acc); background: var(--acc-soft) }
+.rawhtml .readout { font-family: var(--font-mono); font-size: .82rem; color: var(--muted); margin-top: 8px; overflow-x: auto; white-space: nowrap }
+.rawhtml .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .86rem; margin: 0 0 8px }
+.rawhtml .legend span { display: inline-flex; align-items: center; gap: 6px }
+.rawhtml .legend i { width: 18px; height: 3px; border-radius: 2px; display: inline-block }
+.rawhtml .tip { position: absolute; pointer-events: none; display: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: .8rem; line-height: 1.5; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; z-index: 2 }
+.rawhtml .tip b { font-family: var(--font-mono); font-weight: 600 }
+.rawhtml .qa-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
+.rawhtml .qa-tools button { font: inherit; font-size: .88rem; padding: 6px 12px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg) }
+.rawhtml details.qa, .rawhtml details.quiz { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin: 12px 0; padding: 0 }
+.rawhtml details.qa summary, .rawhtml details.quiz summary { cursor: pointer; padding: 16px 20px; list-style: none; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: baseline }
+.rawhtml details.qa summary::-webkit-details-marker, .rawhtml details.quiz summary::-webkit-details-marker { display: none }
+.rawhtml details .qn { font-family: var(--font-mono); font-weight: 600; color: var(--warm); background: var(--warm-soft); border-radius: 6px; padding: 1px 8px; font-size: .9rem }
+.rawhtml details.quiz .qn { color: var(--acc); background: var(--acc-soft) }
+.rawhtml details .qt { font-weight: 500 }
+.rawhtml details .stage { display: block; color: var(--muted); font-size: .8rem; font-weight: 400 }
+.rawhtml details .ans { padding: 0 20px 16px 20px; border-top: 1px solid var(--line) }
+.rawhtml details .ans ul { padding-left: 20px }
+.rawhtml .hint { font-size: .85rem; color: var(--muted) }
+.rawhtml .checklist { list-style: none; padding: 0 }
+.rawhtml .checklist li { padding: 10px 14px 10px 40px; position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 8px 0 }
+.rawhtml .checklist li::before { content: "✓"; position: absolute; left: 14px; top: 10px; color: var(--green); font-weight: 700 }
+.rawhtml .checklist .ref { color: var(--muted); font-size: .85rem }
+.rawhtml .refs li { margin: 4px 0 }
+@media (max-width: 560px) {
+.rawhtml figure { padding: 12px }
+}
+</style>
+<div class="rawhtml">
+<svg aria-hidden="true" height="0" style="position:absolute" width="0">
+<defs>
+<marker id="ah" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead" d="M0,0 L10,5 L0,10 z"></path></marker>
+<marker id="ah-acc" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead-acc" d="M0,0 L10,5 L0,10 z"></path></marker>
+<marker id="ah-warm" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead-warm" d="M0,0 L10,5 L0,10 z"></path></marker>
+</defs>
+</svg>
+
+
+
+
+<section>
+<h2 id="s0"><span class="num">00</span>The task at a glance</h2>
+<p>The task is to pick up a pipette standing in a holder, change how it is held inside the hand, and press its button (the ejector) 10 mm with the thumb. <b>The arm follows a fixed scripted path; the policy moves only the 20 hand joints.</b> Policy at 20 Hz, physics at 120 Hz.</p>
+<figure>
+<svg aria-label="Five stages: approach, hook grasp, lift, regrasp with three fingers, thumb press; the arm is scripted and the hand is the policy" role="img" viewBox="0 0 760 210">
+<rect class="s-box" height="64" rx="10" width="128" x="10" y="60"></rect>
+<text class="bold" text-anchor="middle" x="74" y="88">① Approach</text>
+<text class="mut small" text-anchor="middle" x="74" y="108">to the pipette</text>
+<rect class="s-box" height="64" rx="10" width="128" x="160" y="60"></rect>
+<text class="bold" text-anchor="middle" x="224" y="88">② Hook grasp</text>
+<text class="mut small" text-anchor="middle" x="224" y="108">thumb–index hook</text>
+<rect class="s-box" height="64" rx="10" width="128" x="310" y="60"></rect>
+<text class="bold" text-anchor="middle" x="374" y="88">③ Lift</text>
+<text class="mut small" text-anchor="middle" x="374" y="108">the arm lifts</text>
+<rect class="s-acc" height="64" rx="10" width="128" x="460" y="60"></rect>
+<text class="bold" text-anchor="middle" x="524" y="88">④ Regrasp</text>
+<text class="mut small" text-anchor="middle" x="524" y="108">middle·ring·little</text>
+<rect class="s-green" height="64" rx="10" width="140" x="610" y="60"></rect>
+<text class="bold" text-anchor="middle" x="680" y="88">⑤ Thumb press</text>
+<text class="mut small" text-anchor="middle" x="680" y="108">button 10 mm</text>
+<path class="s-line" d="M140 92 H156" marker-end="url(#ah)"></path>
+<path class="s-line" d="M290 92 H306" marker-end="url(#ah)"></path>
+<path class="s-line" d="M440 92 H456" marker-end="url(#ah)"></path>
+<path class="s-line" d="M590 92 H606" marker-end="url(#ah)"></path>
+<path class="s-warmline" d="M10 150 H750"></path>
+<text class="small" style="fill:var(--warm)" text-anchor="middle" x="380" y="170">Arm: fixed path (scripted)</text>
+<path class="s-accline" d="M10 186 H750"></path>
+<text class="small" style="fill:var(--acc)" text-anchor="middle" x="380" y="204">Hand: RL policy (20 joints, 20 Hz)</text>
+<text class="mut small" text-anchor="middle" x="380" y="36">The hard part is ④: changing the pipette pose in the hand without dropping it</text>
+</svg>
+<figcaption><b>Figure 1.</b> Task sequence. Observations are joint states and pressure-based touch on the fingers and palm; actions are hand joint targets. The end goal: 95 % sim success for the whole chain → real robot → reduce hand torque (heat).</figcaption>
+</figure>
+<p>The work fell into four stages.</p>
+<figure>
+<svg aria-label="Four stages: distillation, residual and randomization, three skill pieces, hand-off problem" role="img" viewBox="0 0 760 250">
+<path class="s-line" d="M30 40 H730"></path>
+<circle class="s-acc" cx="110" cy="40" r="9"></circle>
+<circle class="s-acc" cx="290" cy="40" r="9"></circle>
+<circle class="s-green" cx="470" cy="40" r="9"></circle>
+<circle class="s-warm" cx="650" cy="40" r="9"></circle>
+<rect class="s-box" height="170" rx="10" width="160" x="30" y="66"></rect>
+<text class="bold" text-anchor="middle" x="110" y="90">1. Env + distill</text>
+<text class="small" text-anchor="middle" x="110" y="116">privileged teacher → student</text>
+<text class="mono" style="fill:var(--acc)" text-anchor="middle" x="110" y="150">teacher 99 %</text>
+<text class="mono" style="fill:var(--acc)" text-anchor="middle" x="110" y="172">student 97 %</text>
+<text class="mut small" text-anchor="middle" x="110" y="206">(one setting)</text>
+<rect class="s-box" height="170" rx="10" width="160" x="210" y="66"></rect>
+<text class="bold" text-anchor="middle" x="290" y="90">2. Closer to real</text>
+<text class="small" text-anchor="middle" x="290" y="116">RMA, randomization, residual</text>
+<text class="small" text-anchor="middle" x="290" y="150">Grasped and lifted on hardware</text>
+<text class="small" style="fill:var(--red)" text-anchor="middle" x="290" y="172">but no button press</text>
+<text class="mut small" text-anchor="middle" x="290" y="206">in-hand pose sim ≠ real</text>
+<rect class="s-green" height="170" rx="10" width="160" x="390" y="66"></rect>
+<text class="bold" text-anchor="middle" x="470" y="90">3. Three skills</text>
+<text class="small" text-anchor="middle" x="470" y="116">π1 → π3 ∥ π2, scanned model</text>
+<text class="mono" text-anchor="middle" x="470" y="150">sim chain 64 %</text>
+<text class="mono" style="fill:var(--green)" text-anchor="middle" x="470" y="172">real button 3 / 5</text>
+<text class="mut small" text-anchor="middle" x="470" y="206">(scripted 0 / 5)</text>
+<rect class="s-warm" height="170" rx="10" width="160" x="570" y="66"></rect>
+<text class="bold" text-anchor="middle" x="650" y="90">4. Hand-off</text>
+<text class="small" text-anchor="middle" x="650" y="116">short free π1</text>
+<text class="mono" text-anchor="middle" x="650" y="150">π1 alone 86.7 %</text>
+<text class="mono" style="fill:var(--red)" text-anchor="middle" x="650" y="172">chain 0 %</text>
+<text class="mut small" text-anchor="middle" x="650" y="206">hand shape mismatch</text>
+</svg>
+<figcaption><b>Figure 2.</b> The four stages and their key results. Stage 3 pressed the button on real hardware for the first time; stage 4 ran into the hand-off problem: "each skill works, but chained they give 0 %" (<a href="#s8">Section 8</a>).</figcaption>
+</figure>
+</section>
+
+<section>
+<h2 id="s1"><span class="num">01</span>PPO + massively parallel simulation</h2>
+<p><b>What it is.</b> PPO is an on-policy algorithm that learns stably by clipping the update ratio so the policy never changes "too much at once." Thousands of environments run simultaneously in a GPU simulator to collect data.</p>
+<figure>
+<svg aria-label="Thousands of environments on the GPU each collect 32 steps, followed by a PPO update" role="img" viewBox="0 0 760 190">
+<rect class="s-green" height="130" rx="12" width="250" x="20" y="30"></rect>
+<text class="bold" text-anchor="middle" x="145" y="56">GPU simulator</text>
+<g>
+<rect class="s-box" height="22" rx="4" width="30" x="44" y="72"></rect><rect class="s-box" height="22" rx="4" width="30" x="82" y="72"></rect><rect class="s-box" height="22" rx="4" width="30" x="120" y="72"></rect><rect class="s-box" height="22" rx="4" width="30" x="158" y="72"></rect><rect class="s-box" height="22" rx="4" width="30" x="196" y="72"></rect>
+<rect class="s-box" height="22" rx="4" width="30" x="44" y="100"></rect><rect class="s-box" height="22" rx="4" width="30" x="82" y="100"></rect><rect class="s-box" height="22" rx="4" width="30" x="120" y="100"></rect><rect class="s-box" height="22" rx="4" width="30" x="158" y="100"></rect><rect class="s-box" height="22" rx="4" width="30" x="196" y="100"></rect>
+</g>
+<text class="mut small mono" text-anchor="middle" x="145" y="146">2048 – 4096 envs</text>
+<path class="s-accline" d="M272 70 H470" marker-end="url(#ah-acc)"></path>
+<text class="small" style="fill:var(--acc)" text-anchor="middle" x="371" y="60">32 steps of experience per env</text>
+<rect class="s-acc" height="130" rx="12" width="260" x="480" y="30"></rect>
+<text class="bold" text-anchor="middle" x="610" y="60">PPO update</text>
+<text class="small" text-anchor="middle" x="610" y="86">advantages → clipped gradient</text>
+<text class="small" text-anchor="middle" x="610" y="110">a few epochs of actor·critic</text>
+<text class="mut small mono" text-anchor="middle" x="610" y="140">1 iteration ≈ 5 – 30 s</text>
+<path class="s-warmline" d="M480 130 H272" marker-end="url(#ah-warm)"></path>
+<text class="small" style="fill:var(--warm)" text-anchor="middle" x="371" y="150">new policy</text>
+</svg>
+<figcaption><b>Figure 3.</b> One round of parallel simulation + PPO. The time per policy step barely depended on the number of envs (0.25 – 0.29 s). Fewer envs means less data, not faster steps.</figcaption>
+</figure>
+<p><b>Sources.</b> Schulman et al., <i>Proximal Policy Optimization Algorithms</i> (2017) · Rudin et al., <i>Learning to Walk in Minutes Using Massively Parallel Deep RL</i> (CoRL 2021, rsl_rl) · Mittal et al., Orbit/Isaac Lab (RA-L 2023)</p>
+<p><b>How we used it.</b> rsl_rl with 2048 – 4096 envs, updating after 32 steps per env. The limit on running jobs in parallel was GPU memory (one 3072-env training run ≈ 16.6 GB → at most two training runs plus one evaluation).</p>
+<p><b>Result: learning curves swing wildly.</b> A good policy collapsing a few hundred iterations later happened again and again.</p>
+<figure>
+<svg aria-label="Line chart of two training runs whose evaluated success rises and then collapses over iterations" role="img" viewBox="0 0 760 270">
+<line class="axis" x1="70" x2="70" y1="30" y2="220"></line>
+<line class="axis" x1="70" x2="730" y1="220" y2="220"></line>
+<line class="grid" x1="70" x2="730" y1="30" y2="30"></line>
+<line class="grid" x1="70" x2="730" y1="125" y2="125"></line>
+<text class="mut small" text-anchor="end" x="60" y="34">100 %</text>
+<text class="mut small" text-anchor="end" x="60" y="129">50 %</text>
+<text class="mut small" text-anchor="end" x="60" y="224">0 %</text>
+<text class="mut small" text-anchor="middle" x="400" y="256">training iteration</text>
+<text class="mut small mono" text-anchor="middle" x="235" y="240">500</text>
+<text class="mut small mono" text-anchor="middle" x="400" y="240">700</text>
+<text class="mut small mono" text-anchor="middle" x="483" y="240">800</text>
+<text class="mut small mono" text-anchor="middle" x="648" y="240">1000</text>
+<polyline points="235,100.9 483,162.6 648,206.5" style="fill:none;stroke:var(--s2);stroke-width:2.5"></polyline>
+<circle cx="235" cy="100.9" r="5" style="fill:var(--s2)"></circle><circle cx="483" cy="162.6" r="5" style="fill:var(--s2)"></circle><circle cx="648" cy="206.5" r="5" style="fill:var(--s2)"></circle>
+<text class="small mono" style="fill:var(--s2)" text-anchor="middle" x="235" y="90">62.7</text>
+<text class="small mono" style="fill:var(--s2)" text-anchor="middle" x="483" y="152">30.2</text>
+<text class="small mono" style="fill:var(--s2)" text-anchor="middle" x="648" y="196">7.1</text>
+<polyline points="400,50.1 483,187.1" style="fill:none;stroke:var(--s1);stroke-width:2.5"></polyline>
+<circle cx="400" cy="50.1" r="5" style="fill:var(--s1)"></circle><circle cx="483" cy="187.1" r="5" style="fill:var(--s1)"></circle>
+<text class="small mono" style="fill:var(--s1)" text-anchor="middle" x="400" y="42">89.4</text>
+<text class="small mono" style="fill:var(--s1)" x="500" y="200">17.3</text>
+<rect height="4" style="fill:var(--s2)" width="14" x="540" y="44"></rect><text class="small" x="560" y="50">3-finger residual teacher</text>
+<rect height="4" style="fill:var(--s1)" width="14" x="540" y="66"></rect><text class="small" x="560" y="72">free π1 teacher</text>
+</svg>
+<figcaption><b>Figure 4.</b> Evaluated success swings widely across iterations: 7 % with the last checkpoint, 63 % with the best one in the middle. <b>Periodic evaluation during training to pick the best checkpoint</b> was essential.</figcaption>
+</figure>
+<div class="callout"><b>Lessons.</b> Pick checkpoints by evaluation, not by recency. The number of envs sets the amount of data, not the speed. GPU memory decides how many runs fit at once.</div>
+</section>
+
+<section>
+<h2 id="s2"><span class="num">02</span>Privileged teacher → student distillation</h2>
+<p><b>What it is.</b> First train, with RL, a teacher that sees information available only in training (object pose, friction, button stiffness …). Then a student that receives only the observations available on the real robot imitates the teacher's actions with supervised learning.</p>
+<figure>
+<svg aria-label="A teacher seeing privileged information is trained with RL, then a student seeing only real observations imitates the teacher" role="img" viewBox="0 0 760 220">
+<text class="mut small" text-anchor="middle" x="190" y="24">Stage 1: reinforcement learning</text>
+<text class="mut small" text-anchor="middle" x="570" y="24">Stage 2: supervised learning (distillation)</text>
+<rect class="s-warm" height="70" rx="10" width="160" x="20" y="40"></rect>
+<text class="bold small" text-anchor="middle" x="100" y="68">Privileged obs (132)</text>
+<text class="mut small" text-anchor="middle" x="100" y="90">pipette pose, button …</text>
+<path class="s-line" d="M182 75 H228" marker-end="url(#ah)"></path>
+<rect class="s-acc" height="70" rx="10" width="130" x="232" y="40"></rect>
+<text class="bold" text-anchor="middle" x="297" y="70">teacher</text>
+<text class="mono small" style="fill:var(--acc)" text-anchor="middle" x="297" y="92">98.9 %</text>
+<rect class="s-green" height="70" rx="10" width="160" x="400" y="140"></rect>
+<text class="bold small" text-anchor="middle" x="480" y="168">Real obs (114)</text>
+<text class="mut small" text-anchor="middle" x="480" y="190">joints, touch …</text>
+<path class="s-line" d="M562 175 H608" marker-end="url(#ah)"></path>
+<rect class="s-acc" height="70" rx="10" width="130" x="612" y="140"></rect>
+<text class="bold" text-anchor="middle" x="677" y="170">student</text>
+<text class="mono small" style="fill:var(--acc)" text-anchor="middle" x="677" y="192">97.4 %</text>
+<path class="s-warmline" d="M364 75 C560 75, 677 80, 677 136" marker-end="url(#ah-warm)"></path>
+<text class="small" style="fill:var(--warm)" text-anchor="middle" x="560" y="66">teacher action as the label in the same state</text>
+</svg>
+<figcaption><b>Figure 5.</b> Teacher → student. During training the simulator knows the answer (privileged information), but only the student goes to the real robot.</figcaption>
+</figure>
+<p><b>Sources.</b> Chen et al., <i>Learning by Cheating</i> (CoRL 2019) · Lee et al., <i>Learning Quadrupedal Locomotion over Challenging Terrain</i> (Science Robotics 2020)</p>
+<p><b>Also tried: asymmetric actor-critic.</b> Training from scratch with only the critic seeing privileged information and the actor seeing real observations (Pinto et al., RSS 2018). Over 232 iterations <b>the reward rose from −0.8 to 4.7 while success stayed at 0 %</b>: the policy fell into a hole where it only collected shaping reward.</p>
+<div class="callout green"><b>Lessons.</b>
+<ul>
+<li>Finding "what motion is possible" with an all-seeing teacher and then distilling was far easier than running RL with limited observations from the start.</li>
+<li><b>The student follows the teacher almost exactly</b> (62.7 → 61.8 %). Performance problems are mostly on the teacher's side.</li>
+<li>When to stop: if the task metric stays at the floor while the policy's standard deviation (exploration) shrinks, stop. Reward rising alone means a reward hole.</li>
+</ul></div>
+</section>
+
+<section>
+<h2 id="s3"><span class="num">03</span>RMA: estimating the environment from joint history</h2>
+<p><b>What it is.</b> The teacher compresses privileged information into a small latent vector <code>z</code> (8-D) that feeds the policy. In the student stage, the policy body is frozen and only an adapter (1D conv) is trained to estimate <code>z</code> from the recent joint history (30 steps × [joint angle, target]). It reads the object and friction from "how the fingers fail to move as commanded."</p>
+<figure>
+<svg aria-label="The teacher encodes privileged info into z, the student&#x27;s adapter estimates z from joint history, and the policy body is shared and frozen" role="img" viewBox="0 0 760 250">
+<rect class="s-warm" height="56" rx="10" width="150" x="20" y="30"></rect>
+<text class="small bold" text-anchor="middle" x="95" y="54">Privileged info</text>
+<text class="mut small" text-anchor="middle" x="95" y="74">object·friction·stiffness</text>
+<path class="s-line" d="M172 58 H220" marker-end="url(#ah)"></path>
+<rect class="s-box" height="48" rx="10" width="110" x="224" y="34"></rect>
+<text class="small" text-anchor="middle" x="279" y="63">encoder</text>
+<rect class="s-green" height="56" rx="10" width="150" x="20" y="160"></rect>
+<text class="small bold" text-anchor="middle" x="95" y="184">Joint history</text>
+<text class="mut small" text-anchor="middle" x="95" y="204">30 steps × [angle, target]</text>
+<path class="s-line" d="M172 188 H220" marker-end="url(#ah)"></path>
+<rect class="s-acc" height="48" rx="10" width="110" x="224" y="164"></rect>
+<text class="small" text-anchor="middle" x="279" y="186">adapter</text>
+<text class="mut small" text-anchor="middle" x="279" y="202">1D conv</text>
+<circle class="s-acc" cx="420" cy="123" r="30"></circle>
+<text class="bold mono" text-anchor="middle" x="420" y="128">z</text>
+<text class="mut small" text-anchor="middle" x="420" y="172">8-D</text>
+<path class="s-warmline" d="M336 58 C380 58, 400 80, 410 94" marker-end="url(#ah-warm)"></path>
+<path class="s-accline" d="M336 188 C380 188, 400 166, 410 152" marker-end="url(#ah-acc)"></path>
+<path class="s-line" d="M452 123 H520" marker-end="url(#ah)"></path>
+<rect class="s-box" height="66" rx="10" width="150" x="524" y="90"></rect>
+<text class="bold" text-anchor="middle" x="599" y="118">Policy body</text>
+<text class="mut small" text-anchor="middle" x="599" y="140">frozen for the student</text>
+<path class="s-line" d="M676 123 H740" marker-end="url(#ah)"></path>
+<text class="small" text-anchor="middle" x="708" y="112">action</text>
+</svg>
+<figcaption><b>Figure 6.</b> The RMA structure. In the student stage only the adapter is trained, regressing its <code>z</code> onto the teacher's <code>z</code>.</figcaption>
+</figure>
+<p><b>Sources.</b> Kumar, Fu, Pathak, Malik, <i>RMA: Rapid Motor Adaptation for Legged Robots</i> (RSS 2021) · Qi et al., <i>In-Hand Object Rotation via Rapid Motor Adaptation</i> (HORA, CoRL 2022), the direct source of our implementation. As in HORA, actor and critic share the body; the library has no value normalization, so the value loss coefficient was kept small.</p>
+<p><b>Result: what does z contain?</b> We recomputed <code>z</code> from real-robot logs and checked, with quadratic regression, how well it explains various quantities (a latent probe).</p>
+<figure>
+<svg aria-label="z predicts pipette pose and button depth well but does not predict randomized values at all" role="img" viewBox="0 0 760 230">
+<line class="axis" x1="230" x2="230" y1="20" y2="190"></line>
+<line class="axis" x1="230" x2="730" y1="190" y2="190"></line>
+<line class="grid" x1="680" x2="680" y1="20" y2="190"></line>
+<text class="mut small mono" text-anchor="middle" x="680" y="208">R² 1.0</text>
+<text class="mut small mono" text-anchor="middle" x="230" y="208">0</text>
+<text class="small" text-anchor="end" x="220" y="48">pipette pose ← z</text>
+<rect height="22" rx="3" style="fill:var(--s1)" width="382.5" x="230" y="34"></rect>
+<text class="small mono" x="620" y="50">0.85</text>
+<text class="small" text-anchor="end" x="220" y="88">button depth ← z</text>
+<rect height="22" rx="3" style="fill:var(--s1)" width="405" x="230" y="74"></rect>
+<text class="small mono" x="643" y="90">0.90</text>
+<text class="small" text-anchor="end" x="220" y="128">button depth ← time only</text>
+<rect height="22" rx="3" style="fill:var(--line)" width="153" x="230" y="114"></rect>
+<text class="small mono" x="391" y="130">0.34</text>
+<text class="small" text-anchor="end" x="220" y="168">randomized values ← z</text>
+<rect height="22" style="fill:var(--s2)" width="3" x="230" y="154"></rect>
+<text class="small mono" style="fill:var(--s2)" x="242" y="170">≈ 0 (button/hand stiffness, current)</text>
+</svg>
+<figcaption><b>Figure 7.</b> Latent probe results. <code>z</code> did not capture the physical values randomized each episode but <b>"what state the object is in right now."</b> It far exceeds the baseline that predicts button depth from time alone (0.34).</figcaption>
+</figure>
+<p><b>Observation delay cannot be fixed in the student stage.</b> The body is frozen, so a body that is fragile to delay stays fragile.</p>
+<figure>
+<svg aria-label="A policy trained without delay collapses to 0 percent with a one-step delay, while a teacher trained with delay keeps 26.5 percent" role="img" viewBox="0 0 760 170">
+<line class="axis" x1="260" x2="260" y1="20" y2="140"></line>
+<text class="small" text-anchor="end" x="250" y="44">trained w/o delay · delay 0</text>
+<rect height="20" rx="3" style="fill:var(--s1)" width="261" x="260" y="30"></rect>
+<text class="small mono" x="529" y="45">58 %</text>
+<text class="small" text-anchor="end" x="250" y="80">trained w/o delay · delay 1 step</text>
+<rect height="20" style="fill:var(--red)" width="3" x="260" y="66"></rect>
+<text class="small mono" style="fill:var(--red)" x="270" y="81">0 % (fingers shake, 2 A current)</text>
+<text class="small" text-anchor="end" x="250" y="116">trained with delay · delay 1 step</text>
+<rect height="20" rx="3" style="fill:var(--s3)" width="119" x="260" y="102"></rect>
+<text class="small mono" x="387" y="117">26.5 %</text>
+<text class="mut small" x="260" y="158">Only the teacher trained with delay from the start held up (at the cost of lower performance at delay 0)</text>
+</svg>
+<figcaption><b>Figure 8.</b> The effect of a one-step (50 ms) observation delay. Delay tolerance is a property of the body, not the adapter, so it must be introduced when training the teacher.</figcaption>
+</figure>
+<div class="callout green"><b>Lessons.</b> What goes into the history is the key sim-to-real decision (<a href="#s9">Section 9</a>, touch). Anything the body must tolerate, such as delay and noise, belongs in the teacher stage.</div>
+</section>
+
+<section>
+<h2 id="s4"><span class="num">04</span>Domain randomization</h2>
+<p><b>What it is.</b> Randomize unknown simulation values (pose, friction, stiffness, delay …) every episode so the policy also works on the real robot, which is just one more sample.</p>
+<p><b>Sources.</b> Tobin et al., <i>Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World</i> (IROS 2017) · OpenAI et al., <i>Learning Dexterous In-Hand Manipulation</i> (IJRR 2020)</p>
+<p><b>How we used it.</b> Pipette position ± 5 mm · yaw ± 5°, button stiffness × 0.7 – 1.4, hand stiffness·current × 0.9 – 1.1, touch scale·dropout, observation delay. Wide ranges (± 15 mm etc.) gave 47 %; narrow ranges 86 – 88 %.</p>
+<p><b>Result: randomization exposed a hidden bias in the simulator.</b> The in-hand regrasp policy kept dropping the pipette no matter how the reward changed, and the cause was in the stage <b>before</b> the policy (the scripted lift). With zero actions, the lift alone succeeded only 76 % of the time. Split by yaw, it was clearly skewed to one side.</p>
+<figure>
+<svg aria-label="Lift success by pipette yaw bin: 96 percent on the negative side, 61 and 47 percent on the positive side" role="img" viewBox="0 0 760 240">
+<line class="axis" x1="80" x2="80" y1="30" y2="190"></line>
+<line class="axis" x1="80" x2="720" y1="190" y2="190"></line>
+<line class="grid" x1="80" x2="720" y1="30" y2="30"></line>
+<text class="mut small" text-anchor="end" x="70" y="34">100 %</text>
+<text class="mut small" text-anchor="end" x="70" y="194">0 %</text>
+<rect height="153.6" rx="4" style="fill:var(--s3)" width="140" x="130" y="36.4"></rect>
+<text class="small mono" text-anchor="middle" x="200" y="28">96 %</text>
+<text class="small" text-anchor="middle" x="200" y="210">−5° ~ −3°</text>
+<rect height="97.6" rx="4" style="fill:var(--s4)" width="140" x="330" y="92.4"></rect>
+<text class="small mono" text-anchor="middle" x="400" y="84">61 %</text>
+<text class="small" text-anchor="middle" x="400" y="210">1° ~ 3°</text>
+<rect height="75.2" rx="4" style="fill:var(--s2)" width="140" x="530" y="114.8"></rect>
+<text class="small mono" text-anchor="middle" x="600" y="106">47 %</text>
+<text class="small" text-anchor="middle" x="600" y="210">3° ~ 5°</text>
+<text class="mut small" text-anchor="middle" x="400" y="232">pipette yaw (randomization bin) — scripted lift only, no policy</text>
+</svg>
+<figcaption><b>Figure 9.</b> On the real robot this lift succeeds almost 100 % of the time, yet in sim it split into 96 % and 47 % by yaw. The problem was not the randomization range but <b>a default simulation pose biased to one side</b>.</figcaption>
+</figure>
+<div class="callout warm"><b>Lesson.</b> When success won't improve, don't start by fixing the reward; first break down whether the failures happen where the policy can actually act. Splitting failure causes <b>by time and condition</b> comes before reward tuning.</div>
+</section>
+
+<section>
+<h2 id="s5"><span class="num">05</span>Residual policies on a reference motion vs. free policies</h2>
+<p><b>What it is.</b> A residual policy is <b>action = scripted reference motion + a small correction</b>. With zero action it reproduces the reference exactly, so exploration is easy from the start.</p>
+<figure>
+<svg aria-label="A residual policy moves only within a narrow band around the reference trajectory; a free policy accumulates its target and can go anywhere" role="img" viewBox="0 0 760 230">
+<text class="bold" text-anchor="middle" x="190" y="22">Residual policy</text>
+<text class="mut small mono" text-anchor="middle" x="190" y="40">target = ref(t) + a,  |a| ≤ 0.3 rad</text>
+<path d="M30 170 C90 160, 140 90, 200 90 S300 120, 350 70" style="fill:none;stroke:var(--acc-soft);stroke-width:34;stroke-linecap:round"></path>
+<path class="s-accline" d="M30 170 C90 160, 140 90, 200 90 S300 120, 350 70" style="stroke-dasharray:6 4"></path>
+<path class="s-warmline" d="M30 172 C90 156, 140 100, 200 84 S300 128, 350 76"></path>
+<text class="mut small" text-anchor="middle" x="190" y="210">blue dashes = reference, band = correction range</text>
+<line class="grid" x1="380" x2="380" y1="30" y2="210"></line>
+<text class="bold" text-anchor="middle" x="570" y="22">Free policy</text>
+<text class="mut small mono" text-anchor="middle" x="570" y="40">target += a × 0.05 rad/step</text>
+<circle class="s-box" cx="420" cy="170" r="6"></circle>
+<path class="s-warmline" d="M420 170 L450 160 L470 150 L505 140 L520 118 L560 110 L600 92 L640 96 L700 70" marker-end="url(#ah-warm)"></path>
+<text class="mut small" text-anchor="middle" x="570" y="190">It can go anywhere, but going far takes</text>
+<text class="mut small" text-anchor="middle" x="570" y="208">many small, consistent steps</text>
+</svg>
+<figcaption><b>Figure 10.</b> Two action spaces. A residual policy explores only near the reference, which is easy but inherits the reference's strengths and flaws. A free policy has no reference, but exploration is hard.</figcaption>
+</figure>
+<p><b>Sources.</b> Silver et al., <i>Residual Policy Learning</i> (2018) · Johannink et al., <i>Residual Reinforcement Learning for Robot Control</i> (ICRA 2019)</p>
+<p><b>How we used it, and results.</b></p>
+<div class="table-wrap"><table>
+<thead><tr><th>Attempt</th><th>Setup</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Residual (in-hand 6DoF hold)</td><td>Ported the real hand-motion script into sim as the reference and corrected on top</td><td>6DoF error 5.8 mm / 3.1°, button 86 % (scripted 5 %)</td></tr>
+<tr><td>The trap</td><td>Running that reference on real hardware</td><td><b>Scripted press 0 / 5</b>: the reference itself did not work on the real robot</td></tr>
+<tr><td>Free, 1st try</td><td>Short (8 – 10 s) free policy</td><td>Never used the three fingers in 100 iterations; a local optimum that slid the pipette with the index finger to shrink the error</td></tr>
+<tr><td>Free, 2nd try</td><td>Mixed start states (<a href="#s7">Section 7</a>) + target = next skill's start pose</td><td><b>86.7 %</b>, final error median 3.1 mm / 3.0°</td></tr>
+</tbody></table></div>
+<p>Why the first free attempt failed: the three fingers start extended and far away, and with ± 0.05 rad of exploration per step, consistently bending more than 1 rad rarely happens by chance.</p>
+<div class="callout warm"><b>Lessons.</b> Before building on a reference motion, <b>run it several times on the real robot and measure its success rate</b>. Residuals make exploration easy but inherit the reference's flaws (e.g., the scripted thumb pressed with its fingertip edge, which the real touch sensor did not register).</div>
+</section>
+
+<section>
+<h2 id="s6"><span class="num">06</span>Design rewards, but compare with evaluation metrics</h2>
+<p><b>What it is.</b> Shaping rewards help learning, but the reward total changes arithmetically with the number and weights of terms. Compare experiments with a fixed evaluation (deterministic policy, ≥ 1000 episodes, success rate · failure causes · torque).</p>
+<p><b>Sources.</b> Ng, Harada, Russell, <i>Policy Invariance under Reward Transformations</i> (ICML 1999): potential-based shaping does not change the optimal policy · Henderson et al., <i>Deep RL That Matters</i> (AAAI 2018) · Agarwal et al., <i>Deep RL at the Edge of the Statistical Precipice</i> (NeurIPS 2021)</p>
+<p><b>Reward hole 1: holding on beat succeeding.</b> In a 503-step episode, the sum of a per-step three-finger contact reward exceeded the success reward. The policy wrapped the whole pipette and just held it, tilted 55 – 60°.</p>
+<figure>
+<svg aria-label="Before the fix the contact reward sum of 29 was about the same as the success reward of 30; after the fix the contact sum is about 6 and success is 100" role="img" viewBox="0 0 760 230">
+<text class="bold" text-anchor="middle" x="200" y="24">Before</text>
+<text class="bold" text-anchor="middle" x="560" y="24">After</text>
+<line class="axis" x1="40" x2="720" y1="190" y2="190"></line>
+<rect height="58" rx="4" style="fill:var(--s2)" width="90" x="90" y="132"></rect>
+<text class="small mono" text-anchor="middle" x="135" y="124">29</text>
+<text class="small" text-anchor="middle" x="135" y="208">contact sum</text>
+<rect height="60" rx="4" style="fill:var(--s1)" width="90" x="220" y="130"></rect>
+<text class="small mono" text-anchor="middle" x="265" y="122">30</text>
+<text class="small" text-anchor="middle" x="265" y="208">success</text>
+<line class="grid" x1="380" x2="380" y1="40" y2="200"></line>
+<rect height="11.6" rx="3" style="fill:var(--s2)" width="90" x="450" y="178.4"></rect>
+<text class="small mono" text-anchor="middle" x="495" y="170">≈ 6</text>
+<text class="small" text-anchor="middle" x="495" y="208">contact sum</text>
+<rect height="150" rx="4" style="fill:var(--s1)" width="90" x="580" y="40"></rect>
+<text class="small mono" text-anchor="middle" x="625" y="34">100</text>
+<text class="small" text-anchor="middle" x="625" y="208">success</text>
+<text class="mut small" text-anchor="middle" x="380" y="226">contact reward 0.1 → 0.02 / step, success 30 → 100, failure penalty in the press phase 0 → 10</text>
+</svg>
+<figcaption><b>Figure 11.</b> Put each reward term's <b>per-episode sum</b> next to the success reward and the hole is obvious. Building this table before training is the cheapest prevention.</figcaption>
+</figure>
+<div class="table-wrap"><table>
+<thead><tr><th>Other cases</th><th>What happened</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>Slip penalty</td><td>The summed slip penalty in the press phase (−14 ~ −17) exceeded the failure penalty (5), so ending before pressing paid off</td><td>slip 0.3 → 0.1, failure 5 → 10</td></tr>
+<tr><td>Depth reward</td><td>Press-depth reward was paid even when the pipette slipped, pushing the policy to "press deep while slipping" at the success boundary (slip &#x3C; 5 mm)</td><td>Make the reward condition match the success check</td></tr>
+<tr><td>No button reward</td><td>With only a 6DoF pose error reward and no button reward, the button was pressed 86 % of the time</td><td>Confirmed that "hold the right pose and the button follows"</td></tr>
+</tbody></table></div>
+<p>Habits: split reward designs into classes, and never edit a design once a run has used it — create a new class instead (so old runs' values survive). When a single success reward lands at the end of a long episode, the value loss spikes (up to 33).</p>
+<div class="callout warm"><b>Lesson: question the metric's definition too.</b> I once read the pose error in an evaluation file as "error at the final moment" and reported "0 % within 5 mm." It was actually an 8-second average; the final-moment error had a median of 3.1 mm. Averages are also dragged by a few exploding envs (a training-log mean error of 49 m). → Now the final-moment error's <b>median and p90</b> are logged separately.</div>
+</section>
+
+<section>
+<h2 id="s7"><span class="num">07</span>Saved start states and reverse curricula</h2>
+<p><b>What it is.</b> Instead of starting a long task from the beginning every time, save intermediate states (the full simulator state) and start episodes from them. Mixing in easy starts close to the goal brings success signals early.</p>
+<p><b>Sources.</b> Florensa et al., <i>Reverse Curriculum Generation for Reinforcement Learning</i> (CoRL 2017) · Salimans &#x26; Chen, <i>Learning Montezuma's Revenge from a Single Demonstration</i> (2018)</p>
+<figure>
+<svg aria-label="The training start pool mixes end of lift 29 percent, mid-reference 44 percent, and next-skill start states 28 percent; evaluation starts only from end of lift. Unmixed stays at 0 percent, mixed reaches 89 percent" role="img" viewBox="0 0 760 250">
+<text class="bold small" x="20" y="30">Training start pool (10,202)</text>
+<rect height="34" style="fill:var(--s1)" width="191" x="20" y="42"></rect>
+<rect height="34" style="fill:var(--s4)" width="290" x="211" y="42"></rect>
+<rect height="34" style="fill:var(--s3)" width="185" x="501" y="42"></rect>
+<text class="small" style="fill:#fff" text-anchor="middle" x="115" y="64">end of lift 29 %</text>
+<text class="small" text-anchor="middle" x="356" y="64">mid-reference times 44 %</text>
+<text class="small" style="fill:#fff" text-anchor="middle" x="593" y="64">near goal 28 %</text>
+<text class="mut small" x="20" y="100">harder ←</text>
+<text class="mut small" text-anchor="end" x="686" y="100">→ easier (next skill's start pose)</text>
+<text class="bold small" x="20" y="130">Evaluation start: end of lift only</text>
+<line class="axis" x1="80" x2="80" y1="150" y2="230"></line>
+<line class="axis" x1="80" x2="560" y1="230" y2="230"></line>
+<text class="mut small" text-anchor="end" x="70" y="156">89 %</text>
+<text class="mut small" text-anchor="end" x="70" y="234">0 %</text>
+<polyline points="80,230 560,230" style="fill:none;stroke:var(--s2);stroke-width:2.5"></polyline>
+<polyline points="80,230 128,226.5 560,152" style="fill:none;stroke:var(--s1);stroke-width:2.5"></polyline>
+<text class="mut small mono" text-anchor="middle" x="128" y="246">100 it</text>
+<text class="mut small mono" text-anchor="middle" x="560" y="246">700 it</text>
+<text class="small" style="fill:var(--s1)" x="580" y="156">mixed: 4 % → 89 %</text>
+<text class="small" style="fill:var(--s2)" x="580" y="226">unmixed: 0 %</text>
+</svg>
+<figcaption><b>Figure 12.</b> Mixing start states. The training pool includes easy starts, while evaluation uses only the original hard start (training success is inflated by the easy starts).</figcaption>
+</figure>
+<p>A saved state includes not only joint and object states but also <b>the policy's internal buffers</b> (joint history, previous action, low-pass filter state, touch EMA, randomized values).</p>
+<div class="callout green"><b>Lessons.</b> Saved states shorten each experiment and let you isolate problems by stage (e.g., evaluate conditionally on "only the cases where the lift succeeded"). Record the training pool and the evaluation start separately. When handing a saved state to a different policy, check that <b>the buffers mean the same thing</b> (the 0 % incident in <a href="#s8">Section 8</a>).</div>
+</section>
+
+<section>
+<h2 id="s8"><span class="num">08</span>Skill chaining and the hand-off problem</h2>
+<p><b>What it is.</b> Split a long task into several skills and chain them. The previous skill must end inside the set of states from which the next skill can start (its initiation set). Classical control explains this with a "funnel" picture: the exit of one controller must fall inside the entrance of the next.</p>
+<figure>
+<svg aria-label="Three skills drawn as funnels; a chain works only if one funnel&#x27;s exit lies inside the next funnel&#x27;s entrance" role="img" viewBox="0 0 760 250">
+<path class="s-acc" d="M30 40 L210 105 L210 145 L30 210 Z"></path>
+<text class="bold" text-anchor="middle" x="110" y="128">π1</text>
+<text class="mut small" text-anchor="middle" x="110" y="148">regrasp</text>
+<path class="s-green" d="M250 70 L430 110 L430 140 L250 180 Z"></path>
+<text class="bold" text-anchor="middle" x="330" y="122">π3 ∥ π2</text>
+<text class="mut small" text-anchor="middle" x="330" y="142">hold + press</text>
+<path class="s-line" d="M210 105 L250 70" style="stroke-dasharray:3 3"></path>
+<path class="s-line" d="M210 145 L250 180" style="stroke-dasharray:3 3"></path>
+<text class="small" style="fill:var(--green)" text-anchor="middle" x="230" y="230">exit ⊂ entrance → chains</text>
+<line class="grid" x1="470" x2="470" y1="30" y2="230"></line>
+<path class="s-acc" d="M500 40 L640 95 L640 155 L500 210 Z"></path>
+<text class="bold" text-anchor="middle" x="560" y="128">π1</text>
+<path class="s-green" d="M650 118 L740 104 L740 126 L650 112 Z"></path>
+<text class="small bold" text-anchor="middle" x="700" y="96">π3</text>
+<path class="s-line" d="M640 95 L650 112" style="stroke-dasharray:3 3"></path>
+<path class="s-line" d="M640 155 L650 118" style="stroke-dasharray:3 3"></path>
+<text class="small" style="fill:var(--red)" text-anchor="middle" x="620" y="230">exit wider than entrance → drops</text>
+</svg>
+<figcaption><b>Figure 13.</b> The funnel picture of a skill chain. As on the left, the previous skill must gather its states into the next skill's entrance. If the next skill's entrance is narrow, as on the right, the chain breaks no matter how well the previous skill performs.</figcaption>
+</figure>
+<p><b>Sources.</b> Burridge, Rizzi, Koditschek, <i>Sequential Composition of Dynamically Dexterous Robot Behaviors</i> (IJRR 1999) · Konidaris &#x26; Barto, <i>Skill Discovery in Continuous RL Domains using Skill Chaining</i> (NeurIPS 2009) · Lee et al., <i>Composing Complex Skills by Learning Transition Policies</i> (ICLR 2019) · Lee et al., <i>Adversarial Skill Chaining for Long-Horizon Robot Manipulation via Terminal State Regularization</i> (CoRL 2021) · Chen et al., <i>Sequential Dexterity: Chaining Dexterous Policies for Long-Horizon Manipulation</i> (CoRL 2023)</p>
+<p><b>How we used it.</b> π1 (in-hand regrasp after lifting) → π3 (hold the pipette with three fingers) ∥ π2 (press with thumb and index). The first chain: π1 survival 68.9 % × press 92.2 % ≈ <b>64 %</b>, real button <b>3 / 5</b> (scripted 0 / 5).</p>
+<figure>
+<svg aria-label="Chain success is a product: 95 percent per skill gives 90 percent for two and 86 percent for three" role="img" viewBox="0 0 760 140">
+<text class="bold small" x="20" y="30">A chain is a product</text>
+<text class="small mono" x="20" y="60">68.9 % × 92.2 % ≈ 64 %</text>
+<text class="small mono" x="20" y="90">95 % × 95 %        ≈ 90 %</text>
+<text class="small mono" x="20" y="120">95 % × 95 % × 95 % ≈ 86 %</text>
+<text class="mut small" x="420" y="60">For 80 – 90 % overall,</text>
+<text class="mut small" x="420" y="84">each skill must exceed 95 %.</text>
+<text class="mut small" x="420" y="108">And that product assumes a perfect hand-off.</text>
+</svg>
+<figcaption><b>Figure 14.</b> The product of per-skill success rates is only an upper bound on chain success. When the hand-off is off, the real chain is far lower, as the next incident shows.</figcaption>
+</figure>
+<h3 id="sec-1">Incident: right position, 0 %</h3>
+<p>The new free π1 brought the pipette to within 3.1 mm / 3.0° of π3's start pose (93.6 % within 10 mm / 10°). Handing that end state to the fixed π3 ∥ π2 gave <b>0 %</b>: within one second the pipette tilted past 75° and fell.</p>
+<figure>
+<svg aria-label="π3 can correct only plus or minus 17 degrees around its reference hand shape, but π1&#x27;s hand shape deviated by up to 59 degrees, and the holding fingers were reversed" role="img" viewBox="0 0 760 250">
+<line class="axis" x1="60" x2="700" y1="120" y2="120"></line>
+<rect class="s-green" height="48" rx="6" width="148" x="306" y="96"></rect>
+<line class="s-accline" x1="380" x2="380" y1="84" y2="156"></line>
+<text class="small" style="fill:var(--acc)" text-anchor="middle" x="380" y="76">π3's reference hand shape</text>
+<text class="small" style="fill:var(--green)" text-anchor="middle" x="380" y="176">range π3 can accept: ± 0.3 rad (≈ ± 17°)</text>
+<circle cx="630" cy="120" r="9" style="fill:var(--red)"></circle>
+<path class="s-warmline" d="M380 120 H618" marker-end="url(#ah-warm)"></path>
+<text class="small" style="fill:var(--red)" text-anchor="middle" x="630" y="100">hand shape from π1</text>
+<text class="small mono" style="fill:var(--warm)" text-anchor="middle" x="505" y="140">up to 59°</text>
+<rect class="s-box" height="44" rx="8" width="300" x="60" y="196"></rect>
+<text class="small" text-anchor="middle" x="210" y="214">π1 end: held by ring·little</text>
+<text class="mut small" text-anchor="middle" x="210" y="232">middle-finger contact 14 %</text>
+<rect class="s-box" height="44" rx="8" width="300" x="400" y="196"></rect>
+<text class="small" text-anchor="middle" x="550" y="214">π3's trained start: middle supports</text>
+<text class="mut small" text-anchor="middle" x="550" y="232">ring-finger contact 0 %</text>
+</svg>
+<figcaption><b>Figure 15.</b> The cause. π3 is a residual policy that corrects only ± 0.3 rad around its reference hand shape, but the three-finger shape π1 produced was up to 59° outside that range. Finger targets jumped at the hand-off, and the holding fingers were reversed. <b>The pipette position matched, but the "hand shape" did not.</b></figcaption>
+</figure>
+<p><b>The fix.</b> Over π1's last 5 seconds, gradually narrow the three-finger target range into what π3 can accept — a simple version of terminal state regularization applied as a hard constraint.</p>
+<div class="callout green"><b>Lessons.</b>
+<ul>
+<li>Don't match a skill's end state with a single proxy target such as "object pose." <b>Everything the next skill actually sees</b> (hand shape, contacts, internal buffers, the meaning of actions) must match.</li>
+<li>Measure chains with <b>conditional chain evaluation</b> from the start (the previous skill's actual end states → the next skill). The product of per-skill success rates cannot see hand-off failures.</li>
+<li>Going further: reward the previous skill with "did the next skill succeed?" (transition policies, Sequential Dexterity), or use a classifier that predicts that success as a reward.</li>
+</ul></div>
+</section>
+
+<section>
+<h2 id="s9"><span class="num">09</span>Sim-to-real: first runs on the real robot</h2>
+<p><b>What we did.</b> Packaged the policy as TorchScript, verified that it gives the same outputs as in sim for the same inputs (error 1e-7), and ran it in a 20 Hz loop on the robot. Also built a tool to overlay real sensor logs on simulation.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Difference</th><th>What happened</th><th>Response</th></tr></thead>
+<tbody>
+<tr><td>In-hand pipette pose</td><td>On hardware it grasped, lifted, and held on — but sim tilted the pipette 50° while the real one was nearly level → the thumb landed beside the cap</td><td>Calibrated the sim pipette model and placement against joint angles and contact order from successful real runs; a scanned real pipette model</td></tr>
+<tr><td>Reproducing the reference</td><td>The timetable ported to sim differed from the original script (not waiting for arrival, etc.), so a thumb joint stalled at 38° (62° on success)</td><td>Use the event timetable of a successful run as-is in sim</td></tr>
+<tr><td>Touch</td><td>Figure 16 below</td><td>Policy sees touch only at the current step, not in its history; randomize touch scale and dropout</td></tr>
+<tr><td>Pressure zero point</td><td>Differs from run to run</td><td>Measure the zero at startup</td></tr>
+</tbody></table></div>
+<figure>
+<svg aria-label="Sim touch turns on with any contact; real touch turns on only when the pad surface is pressed. While grasping, real reads mostly 0 and sim reads 1" role="img" viewBox="0 0 760 220">
+<rect class="s-box" height="180" rx="12" width="340" x="20" y="20"></rect>
+<text class="bold" text-anchor="middle" x="190" y="46">Sim touch = "contact"</text>
+<rect class="s-acc" height="34" rx="17" width="160" x="110" y="80"></rect>
+<circle class="s-warm" cx="190" cy="132" r="14"></circle>
+<text class="small" text-anchor="middle" x="190" y="170">1 even if only an edge brushes it</text>
+<text class="mut small" text-anchor="middle" x="190" y="190">while grasping: 1</text>
+<rect class="s-box" height="180" rx="12" width="340" x="400" y="20"></rect>
+<text class="bold" text-anchor="middle" x="570" y="46">Real touch = "pad surface pressed"</text>
+<rect class="s-acc" height="34" rx="17" width="160" x="490" y="80"></rect>
+<rect height="6" rx="3" style="fill:var(--green)" width="80" x="530" y="80"></rect>
+<circle class="s-warm" cx="660" cy="122" r="14"></circle>
+<text class="small" text-anchor="middle" x="570" y="170">1 only when surface pressure crosses a threshold</text>
+<text class="mut small" text-anchor="middle" x="570" y="190">while grasping: mostly 0; edge press: 0</text>
+</svg>
+<figcaption><b>Figure 16.</b> Same name, different sensors. Only observations whose sim–real gap is small should go into the policy's history (memory).</figcaption>
+</figure>
+<p><b>A proxy metric measurable on hardware.</b> Whether the button was pressed is hard to measure directly on the robot, so we used the maximum angle at which the thumb joint stopped while pressing.</p>
+<figure>
+<svg aria-label="Maximum thumb joint angle: 44 to 47 degrees blocked by the head, 52 to 53 degrees pressed, 76 degrees in the air" role="img" viewBox="0 0 760 150">
+<line class="axis" x1="40" x2="720" y1="70" y2="70"></line>
+<text class="mut small mono" x="40" y="94">40°</text>
+<text class="mut small mono" x="700" y="94">80°</text>
+<rect class="s-red" height="28" rx="4" width="51" x="108" y="56"></rect>
+<text class="small" text-anchor="middle" x="133" y="44">44 – 47°</text>
+<text class="small" style="fill:var(--red)" text-anchor="middle" x="133" y="116">not pressed (blocked by head)</text>
+<rect class="s-green" height="28" rx="4" width="17" x="244" y="56"></rect>
+<text class="small" text-anchor="middle" x="252" y="44">52 – 53°</text>
+<text class="small" style="fill:var(--green)" text-anchor="middle" x="252" y="116">pressed</text>
+<circle class="s-warm" cx="652" cy="70" r="8"></circle>
+<text class="small" text-anchor="middle" x="652" y="44">76°</text>
+<text class="small" style="fill:var(--warm)" text-anchor="middle" x="652" y="116">in the air (missed the button)</text>
+</svg>
+<figcaption><b>Figure 17.</b> The angle at which the thumb joint stops separates the three cases. A proxy like this speeds up sim calibration and policy comparison.</figcaption>
+</figure>
+<div class="callout green"><b>Lessons.</b> Define <b>proxy metrics</b> you can measure on hardware first (the angle where a joint stops, the order of pressure rise per pad). When reviewing real results, <b>run the scripted baseline and the original script the same day</b> (the setup changes daily).</div>
+</section>
+
+<section>
+<h2 id="s10"><span class="num">10</span>Hand torque and current (heat)</h2>
+<p><b>What it is.</b> Servo heating scales with the square of current, i.e., the square of torque (heat ∝ I² ∝ τ²). Add a τ² penalty to the reward or cap the current.</p>
+<p><b>How we used it.</b> Per-joint current caps emulated in sim, with total and peak torque as evaluation metrics. Replacing the hand actuator values (inertia, torque limits) with measured ones changed the outcome of the same motion → make defaults explicit, and attach the old values when replaying old experiments.</p>
+<p><b>Results.</b> The in-hand hold policy used 2.3× the scripted three-finger torque (gripping hard to hold on). On hardware the three-finger torque was also 1.75× (1.45× in sim). The residual press policy traded −2.5 pp success for −15 % peak torque versus the script.</p>
+<div class="callout"><b>Lesson.</b> Get success first (torque penalty λ = 0), then reduce torque. A penalty from the start kills exploration. Keep the success–torque trade-off in a table.</div>
+</section>
+
+<section>
+<h2 id="s11"><span class="num">11</span>Lessons from running experiments</h2>
+<ul class="checklist">
+<li>Before each experiment, write down <b>the one thing changed + a prediction + a stopping criterion</b>.</li>
+<li>Automatic evaluation during training (deterministic policy every 100 iterations) + video → automatic best-checkpoint selection.</li>
+<li>Restarting badly after evaluation (only randomizing the time) creates envs that fail immediately, dragging the curve down and collapsing the policy → restart with the full state.</li>
+<li>Play and evaluation scripts don't re-read the training configuration → pass the same arguments as training (three videos were once recorded wrong).</li>
+<li>Long unattended runs: a watchdog that detects a stalled simulator start (tens of minutes at 0 % GPU) and restarts it.</li>
+<li>Record videos with touch and button-depth panels. A video revealed that an "error went down" result was actually the pipette slipping.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="s12"><span class="num">12</span>Summary</h2>
+<ol>
+<li>Find feasible motions with an all-seeing teacher, then distill into a student with real observations.</li>
+<li><b>Split failures by time and condition</b>, and first check whether the policy can even act on them.</li>
+<li>Rewards are a tool to help; compare with evaluation metrics. Verify the metric definitions too (average vs. final moment, mean vs. median).</li>
+<li>Measure reference motions and sensors on the real robot first.</li>
+<li>Measure skill chains with <b>conditional chain evaluation</b>, and match the previous skill's end state to everything the next skill sees.</li>
+</ol>
+</section>
+<section>
+<h2 id="refs"><span class="num">📚</span>References</h2>
+<ul class="refs">
+<li>Schulman et al. (2017). Proximal Policy Optimization Algorithms. arXiv:1707.06347</li>
+<li>Rudin, Hoeller, Reist, Hutter (2021). Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning. CoRL</li>
+<li>Mittal et al. (2023). Orbit: A Unified Simulation Framework for Interactive Robot Learning Environments. RA-L</li>
+<li>Chen, Zhou, Koltun, Krähenbühl (2019). Learning by Cheating. CoRL</li>
+<li>Lee, Hwangbo, Wellhausen, Koltun, Hutter (2020). Learning Quadrupedal Locomotion over Challenging Terrain. Science Robotics</li>
+<li>Pinto, Andrychowicz, Welinder, Zaremba, Abbeel (2018). Asymmetric Actor Critic for Image-Based Robot Learning. RSS</li>
+<li>Kumar, Fu, Pathak, Malik (2021). RMA: Rapid Motor Adaptation for Legged Robots. RSS</li>
+<li>Qi, Kumar, Calandra, Ma, Malik (2022). In-Hand Object Rotation via Rapid Motor Adaptation. CoRL</li>
+<li>Tobin et al. (2017). Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World. IROS</li>
+<li>OpenAI et al. (2020). Learning Dexterous In-Hand Manipulation. IJRR</li>
+<li>Silver, Allen, Tenenbaum, Kaelbling (2018). Residual Policy Learning. arXiv</li>
+<li>Johannink et al. (2019). Residual Reinforcement Learning for Robot Control. ICRA</li>
+<li>Ng, Harada, Russell (1999). Policy Invariance under Reward Transformations. ICML</li>
+<li>Henderson et al. (2018). Deep Reinforcement Learning That Matters. AAAI</li>
+<li>Agarwal et al. (2021). Deep Reinforcement Learning at the Edge of the Statistical Precipice. NeurIPS</li>
+<li>Florensa et al. (2017). Reverse Curriculum Generation for Reinforcement Learning. CoRL</li>
+<li>Salimans, Chen (2018). Learning Montezuma's Revenge from a Single Demonstration. arXiv</li>
+<li>Burridge, Rizzi, Koditschek (1999). Sequential Composition of Dynamically Dexterous Robot Behaviors. IJRR</li>
+<li>Konidaris, Barto (2009). Skill Discovery in Continuous Reinforcement Learning Domains using Skill Chaining. NeurIPS</li>
+<li>Lee, Sun, Somasundaram, Hu, Lim (2019). Composing Complex Skills by Learning Transition Policies. ICLR</li>
+<li>Lee, Lim, Anandkumar, Zhu (2021). Adversarial Skill Chaining for Long-Horizon Robot Manipulation via Terminal State Regularization. CoRL</li>
+<li>Chen et al. (2023). Sequential Dexterity: Chaining Dexterous Policies for Long-Horizon Manipulation. CoRL</li>
+</ul>
+</section>
+</div>
+<div class="notes-editor" hidden data-path="content/study/robot-hand-pipette-rl-lessons/index.ko.md" data-notes data-pagefind-ignore data-astro-cid-krmc5xkp><button type="button" class="ne-open" data-astro-cid-krmc5xkp>내 생각 쓰기</button><form class="ne-form" hidden data-astro-cid-krmc5xkp><textarea rows="8" aria-label="내 생각 (markdown)" placeholder="markdown 으로 쓰기" data-astro-cid-krmc5xkp></textarea><div class="ne-actions" data-astro-cid-krmc5xkp><button type="submit" data-astro-cid-krmc5xkp>저장</button><button type="button" class="ne-delete" data-astro-cid-krmc5xkp>지우기</button><button type="button" class="ne-cancel" data-astro-cid-krmc5xkp>취소</button><span class="ne-status" role="status" data-astro-cid-krmc5xkp></span></div></form></div><div class="post-admin" hidden data-dir="content/study/robot-hand-pipette-rl-lessons" data-lang="en" data-incoming="[]" data-relations="[]" data-pagefind-ignore data-astro-cid-krmc5xkp></div></div><nav class="toc" aria-labelledby="toc-h" data-pagefind-ignore data-astro-cid-krmc5xkp><h2 id="toc-h" data-astro-cid-krmc5xkp>Contents</h2><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#s0" data-astro-cid-krmc5xkp>00 The task at a glance</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s1" data-astro-cid-krmc5xkp>01 PPO + massively parallel simulation</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s2" data-astro-cid-krmc5xkp>02 Privileged teacher → student distillation</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s3" data-astro-cid-krmc5xkp>03 RMA: estimating the environment from joint history</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s4" data-astro-cid-krmc5xkp>04 Domain randomization</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s5" data-astro-cid-krmc5xkp>05 Residual policies on a reference motion vs. free policies</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s6" data-astro-cid-krmc5xkp>06 Design rewards, but compare with evaluation metrics</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s7" data-astro-cid-krmc5xkp>07 Saved start states and reverse curricula</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s8" data-astro-cid-krmc5xkp>08 Skill chaining and the hand-off problem</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-1" data-astro-cid-krmc5xkp>Incident: right position, 0 %</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s9" data-astro-cid-krmc5xkp>09 Sim-to-real: first runs on the real robot</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s10" data-astro-cid-krmc5xkp>10 Hand torque and current (heat)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s11" data-astro-cid-krmc5xkp>11 Lessons from running experiments</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s12" data-astro-cid-krmc5xkp>12 Summary</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#refs" data-astro-cid-krmc5xkp>📚 References</a></li></ol></nav></div></article><aside class="after wrap" data-pagefind-ignore data-astro-cid-krmc5xkp><section aria-labelledby="related-h" data-astro-cid-krmc5xkp><h2 id="related-h" data-astro-cid-krmc5xkp>More on these tags</h2><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>Papers</span><time datetime="2026-11-19" data-astro-cid-gc2g3jd6>Nov 19, 2026</time><span class="pending" data-astro-cid-gc2g3jd6>AI-written, not reviewed</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/en/papers/dexformer-cross-embodied-dexterous-manipulation-via/" data-astro-cid-gc2g3jd6>DexFormer: Cross-Embodied Dexterous Manipulation via History-Conditioned Transformer</a></h3><p class="summary" data-astro-cid-gc2g3jd6>DexFormer presents a history-conditioned transformer policy that learns from procedurally generated dexterous-hand embodiments and transfers zero-shot to new hands for cross-embodiment manipulation.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Manipulation</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Reinforcement Learning</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Sim-to-Real</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/architecture/transformer/" title="method/architecture/transformer" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Architecture</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Transformer</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>Papers</span><time datetime="2026-11-19" data-astro-cid-gc2g3jd6>Nov 19, 2026</time><span class="pending" data-astro-cid-gc2g3jd6>AI-written, not reviewed</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/en/papers/robust-in-hand-manipulation-via-priors/" data-astro-cid-gc2g3jd6>Robust In-Hand Manipulation via Priors in Reinforcement Learning and Mechanical Design</a></h3><p class="summary" data-astro-cid-gc2g3jd6>The paper embeds two physics priors—a global grasp-quality prior from classical grasp analysis and a local contact-geometry prior from fingertip curvature—into reinforcement-learning reward shaping and anisotropic fingertip design for robust in-hand rolling with a multifingered hand. This improves rotation efficiency, grasp stability, disturbance rejection, and sim-to-real transfer under proprioception-only feedback.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Reinforcement Learning</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Sim-to-Real</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Manipulation</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>Papers</span><time datetime="2026-10-30" data-astro-cid-gc2g3jd6>Oct 30, 2026</time><span class="pending" data-astro-cid-gc2g3jd6>AI-written, not reviewed</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/en/papers/pushing-dexterity-and-safety-for-in/" data-astro-cid-gc2g3jd6>Pushing Dexterity and Safety for In-Hand Object Pose Reaching That Works Remarkably Well</a></h3><p class="summary" data-astro-cid-gc2g3jd6>We present a sim-to-real recipe for training in-hand object pose reaching policies on a multi-fingered hand at arbitrary wrist orientations and transferring them zero-shot to the real hand. A learned residual safety filter is added to tune performance-safety trade-offs and substantially reduce object drops, with extensive real-robot evaluation.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Manipulation</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Sim-to-Real</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Reinforcement Learning</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>Papers</span><time datetime="2026-10-30" data-astro-cid-gc2g3jd6>Oct 30, 2026</time><span class="pending" data-astro-cid-gc2g3jd6>AI-written, not reviewed</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/en/papers/sliceit-a-dual-simulator-framework-for/" data-astro-cid-gc2g3jd6>SliceIt! - A Dual Simulator Framework for Learning Robot Food Slicing</a></h3><p class="summary" data-astro-cid-gc2g3jd6>SliceIt! is a real2sim2real framework that calibrates a high-fidelity cutting simulator with real slicing data, learns reinforcement-learning-based compliance control policies in a dual simulation environment, and deploys them to a real robot.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Sim-to-Real</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Reinforcement Learning</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/control/compliance-control/" title="method/control/compliance-control" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Control</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Compliance Control</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/simulation/physics-simulation/" title="method/simulation/physics-simulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Simulation</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Physics Simulation</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/simulation/differentiable-simulation/" title="method/simulation/differentiable-simulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Simulation</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Differentiable Simulation</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Manipulation</span></a></li></ul></div></article></section></aside></main><footer class="wrap" data-astro-cid-hkbrpulz><p class="site-footer" data-astro-cid-hkbrpulz>Tech Blog</p></footer><dialog class="search" aria-label="Search posts" data-unavailable="The search index is built with the site. Run npm run build, then npm run preview." data-astro-cid-ac66eqjo><div class="search-head" data-astro-cid-ac66eqjo><h2 data-astro-cid-ac66eqjo>Search posts</h2><button type="button" class="close" data-search-close data-astro-cid-ac66eqjo>Close</button></div><div id="pagefind" class="search-body" data-astro-cid-ac66eqjo></div></dialog><script type="module">var e=document.querySelector(`dialog.search`),t=e.querySelector(`#pagefind`),n=!1;async function r(){if(!n){n=!0;try{let e=document.createElement(`link`);e.rel=`stylesheet`,e.href=`/pagefind/pagefind-ui.css`,document.head.append(e),await new Promise((e,t)=>{let n=document.createElement(`script`);n.src=`/pagefind/pagefind-ui.js`,n.onload=()=>e(),n.onerror=()=>t(Error(`pagefind missing`)),document.head.append(n)}),new PagefindUI({element:t,showSubResults:!0,showImages:!1,autofocus:!0})}catch{t.textContent=e.dataset.unavailable??``}}}function i(){e.showModal(),r(),t.querySelector(`input`)?.focus()}document.querySelectorAll(`[data-search-open]`).forEach(e=>e.addEventListener(`click`,i)),e.querySelector(`[data-search-close]`).addEventListener(`click`,()=>e.close()),e.addEventListener(`click`,t=>{t.target===e&&e.close()}),document.addEventListener(`keydown`,t=>{let n=t.target.tagName;e.open||n===`INPUT`||n===`TEXTAREA`||(t.key===`/`||(t.metaKey||t.ctrlKey)&&t.key.toLowerCase()===`k`)&&(t.preventDefault(),i())});</script></body></html><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_0_lang.C9cTWiA5.js"></script><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_1_lang.BhCYdHk-.js"></script>
