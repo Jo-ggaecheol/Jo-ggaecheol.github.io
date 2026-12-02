@@ -1,0 +1,224 @@
+<!DOCTYPE html><html lang="ko" data-astro-cid-hkbrpulz><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RoboARCade: Benchmarking Agentic Robot Control | Tech Blog</title><meta name="description" content="범용 AI 에이전트가 픽셀을 보고 직접 로봇을 지휘하는 에이전트형 로봇 제어(ARC)를 같은 조건에서 비교하는 MuJoCo 벤치마크(작업 22개, 로봇 3종)를 만든다. 최고 조합도 서브태스크 성공 49.8% 에 그치고, 실패는 전략·정밀도와 잘못된 성공 주장에서 나오며, 성공 시연이나 스스로 고친 프롬프트로 73% 까지 오른다."><meta property="og:title" content="RoboARCade: Benchmarking Agentic Robot Control"><meta property="og:description" content="범용 AI 에이전트가 픽셀을 보고 직접 로봇을 지휘하는 에이전트형 로봇 제어(ARC)를 같은 조건에서 비교하는 MuJoCo 벤치마크(작업 22개, 로봇 3종)를 만든다. 최고 조합도 서브태스크 성공 49.8% 에 그치고, 실패는 전략·정밀도와 잘못된 성공 주장에서 나오며, 성공 시연이나 스스로 고친 프롬프트로 73% 까지 오른다."><meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e131b" media="(prefers-color-scheme: dark)"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" hreflang="en" href="/en/papers/roboarcade-benchmarking-agentic-robot-control/"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"><script>
+      // 깜빡임 방지: 렌더 전에 테마 결정 (저장값 > 시스템 설정)
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {}
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.BJamWqg3.css"><style>.tagpath[data-astro-cid-jjfiepte]{font-size:var(--step--1);color:var(--ink-3);flex-wrap:wrap;align-items:baseline;gap:0 .3em;line-height:1.6;text-decoration:none;display:inline-flex}.leaf[data-astro-cid-jjfiepte]{color:var(--ink-2);font-weight:500}.sep[data-astro-cid-jjfiepte]{opacity:.55}.tagpath[data-astro-cid-jjfiepte]:hover .leaf[data-astro-cid-jjfiepte]{color:var(--ink);text-underline-offset:.2em;text-decoration:underline}.row[data-astro-cid-gc2g3jd6]{border-top:1px solid var(--rule);grid-template-columns:8.5rem 1fr;gap:.25rem 1.5rem;padding-block:1.6rem;display:grid}.meta[data-astro-cid-gc2g3jd6]{font-size:var(--step--1);color:var(--ink-3);font-variant-numeric:tabular-nums;flex-direction:column;gap:.15rem;padding-top:.3rem;display:flex}.type[data-astro-cid-gc2g3jd6]{color:var(--type);align-items:center;gap:.45rem;font-weight:600;display:inline-flex}.type[data-astro-cid-gc2g3jd6]:before{content:"";background:var(--type);border-radius:2px;width:.5rem;height:.5rem}.pending[data-astro-cid-gc2g3jd6]{color:var(--ink-3);align-self:flex-start;font-size:.75rem}.draft[data-astro-cid-gc2g3jd6]{border:1px dashed var(--rule-strong);border-radius:4px;align-self:flex-start;margin-top:.3rem;padding:0 .4rem;font-size:.75rem}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-2);margin:0;font-weight:600;line-height:1.35}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]{background-image:linear-gradient(var(--type), var(--type));background-position:0 100%;background-repeat:no-repeat;background-size:0 2px;text-decoration:none;transition:background-size .2s}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:hover,.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:focus-visible{background-size:100% 2px}.summary[data-astro-cid-gc2g3jd6]{max-width:62ch;color:var(--ink-2);margin:.45rem 0 0}.tags[data-astro-cid-gc2g3jd6]{flex-wrap:wrap;gap:.1rem 1.1rem;margin:.6rem 0 0;padding:0;list-style:none;display:flex}@media (width<=640px){.row[data-astro-cid-gc2g3jd6]{grid-template-columns:1fr;padding-block:1.25rem}.meta[data-astro-cid-gc2g3jd6]{flex-flow:wrap;gap:.75rem;padding-top:0}.draft[data-astro-cid-gc2g3jd6]{margin-top:0}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-1)}}
+</style><link rel="stylesheet" href="/_astro/_slug_.y0bcMRw3.css"></head><body data-astro-cid-hkbrpulz><a class="skip" href="#main" data-astro-cid-hkbrpulz>본문 바로가기</a><header class="site-header wrap" data-astro-cid-nen7h5rs><a class="wordmark" href="/ko/" translate="no" data-astro-cid-nen7h5rs>Tech Blog</a><nav class="nav" aria-label="주 메뉴" data-astro-cid-nen7h5rs><ul data-astro-cid-nen7h5rs><li data-type="paper" data-astro-cid-nen7h5rs><a href="/ko/papers/" aria-current="page" data-astro-cid-nen7h5rs>논문</a></li><li data-type="study" data-astro-cid-nen7h5rs><a href="/ko/study/" data-astro-cid-nen7h5rs>공부</a></li><li data-type="dev" data-astro-cid-nen7h5rs><a href="/ko/dev/" data-astro-cid-nen7h5rs>개발</a></li><li data-type="clip" data-astro-cid-nen7h5rs><a href="/ko/clips/" data-astro-cid-nen7h5rs>클립</a></li><li data-astro-cid-nen7h5rs><a href="/ko/graph/" data-astro-cid-nen7h5rs>그래프</a></li><li data-astro-cid-nen7h5rs><a href="/ko/tags/" data-astro-cid-nen7h5rs>태그</a></li></ul></nav><div class="tools" data-astro-cid-nen7h5rs><button class="icon-btn" type="button" data-search-open aria-label="검색" aria-keyshortcuts="/" data-astro-cid-nen7h5rs><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg></button><a class="lang" href="/en/papers/roboarcade-benchmarking-agentic-robot-control/" hreflang="en" aria-label="영어로 보기" data-astro-cid-nen7h5rs>English</a><button class="icon-btn" type="button" data-theme-toggle data-label-light="라이트 모드로 전환" data-label-dark="다크 모드로 전환" aria-label="다크 모드로 전환" data-astro-cid-nen7h5rs><svg class="sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg><svg class="moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" data-astro-cid-nen7h5rs></path></svg></button></div></header><script type="module">var e=document.querySelector(`[data-theme-toggle]`),t=document.documentElement,n=()=>{let n=t.dataset.theme===`dark`;document.querySelectorAll(`meta[name="theme-color"]`).forEach(e=>{e.setAttribute(`content`,n?`#0e131b`:`#f4f6f9`),e.removeAttribute(`media`)}),e.setAttribute(`aria-label`,(n?e.dataset.labelLight:e.dataset.labelDark)??``),e.setAttribute(`aria-pressed`,String(n))};n(),e.addEventListener(`click`,()=>{t.dataset.theme=t.dataset.theme===`dark`?`light`:`dark`;try{localStorage.setItem(`theme`,t.dataset.theme)}catch{}n()});</script><main id="main" data-astro-cid-hkbrpulz><article class="post wrap" data-type="paper" data-pagefind-body data-astro-cid-krmc5xkp><header class="head" data-astro-cid-krmc5xkp><div class="meta" data-astro-cid-krmc5xkp><a class="type" href="/ko/papers/" data-pagefind-ignore data-astro-cid-krmc5xkp>논문</a><time datetime="2026-12-02" data-astro-cid-krmc5xkp>2026년 12월 2일</time><span class="pending" data-astro-cid-krmc5xkp>AI 정리, 검수 전</span></div><h1 data-astro-cid-krmc5xkp>RoboARCade: Benchmarking Agentic Robot Control</h1><p class="summary" data-astro-cid-krmc5xkp>범용 AI 에이전트가 픽셀을 보고 직접 로봇을 지휘하는 에이전트형 로봇 제어(ARC)를 같은 조건에서 비교하는 MuJoCo 벤치마크(작업 22개, 로봇 3종)를 만든다. 최고 조합도 서브태스크 성공 49.8% 에 그치고, 실패는 전략·정밀도와 잘못된 성공 주장에서 나오며, 성공 시연이나 스스로 고친 프롬프트로 73% 까지 오른다.</p><dl class="source" data-astro-cid-krmc5xkp><dd class="byline" data-astro-cid-krmc5xkp>Satvik Sharma, Hengyuan Hu, Mihika Kamat, Samrat Sahoo, Dorsa Sadigh, Jeannette Bohg, arXiv, 2026</dd><dt data-astro-cid-krmc5xkp>원문</dt><dd data-astro-cid-krmc5xkp><a href="https://arxiv.org/abs/2611.08209" rel="noopener" data-astro-cid-krmc5xkp>arXiv 2611.08209</a></dd><dd data-astro-cid-krmc5xkp><a href="https://doi.org/10.48550/arXiv.2611.08209" rel="noopener" data-astro-cid-krmc5xkp>DOI 10.48550/arXiv.2611.08209</a></dd></dl><ul class="tags" data-pagefind-ignore data-astro-cid-krmc5xkp><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/task/benchmarking/" title="task/benchmarking" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>태스크</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>벤치마크·성능 측정</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/task/agent/" title="task/agent" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>태스크</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>에이전트</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>분야</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li></ul><div class="tags-editor" hidden data-dir="content/papers/roboarcade-benchmarking-agentic-robot-control" data-pagefind-ignore data-astro-cid-krmc5xkp></div></header><div class="columns" data-astro-cid-krmc5xkp><div class="prose" data-astro-cid-krmc5xkp><p class="note" data-astro-cid-krmc5xkp>이 글은 로컬 LLM이 원문을 읽고 정리했으며 아직 사람이 검수하지 않았습니다. 수치나 주장은 원문으로 확인하세요.</p><details class="toc-inline" data-pagefind-ignore data-astro-cid-krmc5xkp><summary data-astro-cid-krmc5xkp>목차</summary><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#tldr" data-astro-cid-krmc5xkp>TL;DR</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#문제-정의" data-astro-cid-krmc5xkp>문제 정의</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#핵심-아이디어" data-astro-cid-krmc5xkp>핵심 아이디어</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#방법론" data-astro-cid-krmc5xkp>방법론</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#작업-구성" data-astro-cid-krmc5xkp>작업 구성</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#두-인터페이스" data-astro-cid-krmc5xkp>두 인터페이스</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#평가-설정" data-astro-cid-krmc5xkp>평가 설정</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#실패-분류" data-astro-cid-krmc5xkp>실패 분류</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#figure-해설" data-astro-cid-krmc5xkp>Figure 해설</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#실험-결과" data-astro-cid-krmc5xkp>실험 결과</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#zero-shot-22개-작업--시드-5개" data-astro-cid-krmc5xkp>zero-shot (22개 작업 × 시드 5개)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#자율-개선-gpt-6-astra-작업-5개--10회" data-astro-cid-krmc5xkp>자율 개선 (GPT-6 Astra, 작업 5개 × 10회)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#한계" data-astro-cid-krmc5xkp>한계</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#비판적-검토" data-astro-cid-krmc5xkp>비판적 검토</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#강점" data-astro-cid-krmc5xkp>강점</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#약점의문" data-astro-cid-krmc5xkp>약점·의문</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#재현-가능성" data-astro-cid-krmc5xkp>재현 가능성</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#내-생각" data-astro-cid-krmc5xkp>내 생각</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#관련-논문" data-astro-cid-krmc5xkp>관련 논문</a></li></ol></details><h2 id="tldr">TL;DR</h2>
+<ul>
+<li>범용 AI 에이전트가 학습된 정책이나 프로그램 없이 픽셀을 보고 직접 로봇을 지휘하는 “에이전트형 로봇 제어(ARC, Agentic Robot Control)“를 같은 조건에서 비교할 벤치마크 RoboARCade 를 만든다. MuJoCo 위 긴 조작 작업 22개, 로봇 3종.</li>
+<li>최고 조합인 GPT-6 Astra + VIA 도 서브태스크 성공 49.8% 로 절반을 못 넘는다. 풍부한 3D 시각 인터페이스(VIA)는 성공률을 1.5~6.8%p 올리지만 비용은 1.7~2.3배다.</li>
+<li>실패는 장면 이해가 아니라 전략(approach)과 정밀도(precision)에서 나오고, 에이전트는 시도한 서브태스크의 24~39% 에서 “됐다”고 잘못 주장한다. 성공 에피소드 하나를 컨텍스트에 넣으면 53.5% → 73.0%, 에이전트가 스스로 고친 텍스트 프롬프트로 72.0% 까지 오른다.</li>
+</ul>
+<h2 id="문제-정의">문제 정의</h2>
+<p>범용 모델(FM)로 로봇을 제어하는 방법은 크게 넷이다. VLA 학습, 상위 VLM 이 하위 VLA 에 언어 지시를 주는 계층 구조, 프로그램을 생성하는 Code-as-Policies(CaP), 그리고 모델이 직접 픽셀을 보고 제어 목표를 내는 ARC 다. ARC 는 최근 여러 곳에서 시도됐지만 결과가 서로 엇갈린다.</p>
+<ul>
+<li>엔드이펙터 동작을 직접 지시한 연구는 LIBERO 작업의 최대 5.5% 만 풀었다.</li>
+<li>3D 시각 인터페이스 VIA 는 LIBERO-Goal 세 작업에서 96.7% 를 냈다.</li>
+<li>RoboDojo 42개 작업에서 GPT-6 Astra 는 22.5% 였다.</li>
+</ul>
+<p>연구마다 작업·모델·인터페이스가 달라 서로 비교할 수 없다. 이 논문은 ARC 를 위해 만든, 아직 포화되지 않은 공통 벤치마크를 내놓고, 에이전트가 어디서 왜 실패하는지, 사람 개입 없이 스스로 나아질 수 있는지를 본다.</p>
+<h2 id="핵심-아이디어">핵심 아이디어</h2>
+<p>핵심은 “같은 작업·같은 시뮬레이터·같은 채점기에서, 에이전트와 인터페이스만 갈아 끼울 수 있게” 만드는 것이다.</p>
+<ul>
+<li>모든 작업이 MuJoCo 하나에서 돌고, 작업 하나가 장면·물체·지시·랜덤화·성공 조건을 담은 독립된 데이터 팩이다.</li>
+<li>인터페이스는 MCP 로 교체 가능하다. 같은 작업을 3D 시각 인터페이스(VIA)나 최소한의 multi-view RGBD 로 돌릴 수 있다.</li>
+<li>에이전트는 샌드박스 안에서 돌며 물체 자세 같은 특권 상태, 성공 조건, 채점 결과를 볼 수 없다.</li>
+<li>채점은 작업마다 정한 서브태스크 루브릭으로 한다. 예를 들어 PCR 플레이트 준비는 플레이트 정밀 배치 → 뚜껑 닫기 → 걸쇠 잠그기 → 노브 돌려 시작의 네 단계다. 보고하는 “성공률”은 완료한 서브태스크의 비율이다.</li>
+</ul>
+<p>여기에 실패를 세 단계로 나누는 분류를 얹는다. 시각 이해(무엇을 할지), 접근(어떻게 할지), 정밀도(정확히 실행했는지) 중 처음 틀린 곳을 실패 원인으로 본다.</p>
+<h2 id="방법론">방법론</h2>
+<h3 id="작업-구성">작업 구성</h3>
+<p>작업 22개는 정밀 조작, 기억, 계획, 양팔 제어를 섞는다. Shell Game 은 컵을 섞는 동안 물체를 추적해야 하고, Lights Out 은 버튼 42개를 계획해야 하며, Strongbox 와 Pack Tools 는 연속된 서브태스크가 많다. 절반은 실제 상황에서 왔다: 실험실 절차(PCR 준비, 인큐베이터 넣기, 볼텍싱), 가정 일(정리, 아침 차리기), 공장 조립(컨베이어 공구 포장). 기존 공개 벤치마크에서 가져온 작업은 초기 조건 범위를 넓혀 더 어렵게 만들었다.</p>
+<ul>
+<li>평균 롤아웃 길이는 3,343 시뮬레이션 스텝(20 Hz 로 약 167초)으로, LIBERO-Long(276), RoboCasa(372), RoboCerebra(2,972) 보다 길다.</li>
+<li>로봇은 단일 Franka Panda, 양팔 Panda, 양팔 YAM 의 세 종류다.</li>
+<li>매 웨이포인트마다 Blender 로 사실적인 이미지를 렌더링해 보여 준다. 변형 물체 작업은 다른 물리 백엔드(Project Superdex)를 같은 인터페이스 뒤에서 쓸 수 있다.</li>
+</ul>
+<h3 id="두-인터페이스">두 인터페이스</h3>
+<ul>
+<li><strong>VIA (Visual Interface Agent)</strong>: 브라우저 기반 3D 작업 공간이다. 융합 점군, 카메라 뷰 선택, 가상 목표 그리퍼가 있고, 에이전트는 이미지 위치를 고르고 목표 그리퍼를 옮기고 도달 가능성을 미리 본 뒤 웨이포인트를 실행한다.</li>
+<li><strong>Multi-view RGBD</strong>: 보정된 컬러 이미지와 정렬된 깊이, 카메라 내부·외부 파라미터, 엔드이펙터 고유감각만 준다. 에이전트가 직교 좌표 이동·회전 증분과 그리퍼 명령을 내면 바로 실행되고 새 관측이 돌아온다.</li>
+</ul>
+<p>두 인터페이스는 같은 시뮬레이션과 모션 제어기를 쓰고, 공간 정보를 보여 주는 방식과 행동을 지정하는 방식만 다르다.</p>
+<h3 id="평가-설정">평가 설정</h3>
+<p>Claude 모델은 Claude Code, GPT 모델은 Codex 안에서 돌리고, 모두 가장 높은 추론 설정(xhigh)과 각 런타임의 컨텍스트 압축을 쓴다. 에피소드는 에이전트가 끝났다고 선언하거나 스텝·벽시계 예산이 다 되면 끝난다.</p>
+<ul>
+<li><strong>zero-shot</strong>: GPT-5.6 Sol, Claude Opus 5, Claude Fable 5.1, GPT-6 Astra 를 22개 작업 × 고정 시드 5개로 평가한다. Fable 과 Astra 는 두 인터페이스 모두로 돌린다.</li>
+<li><strong>자율 개선</strong>: GPT-6 Astra 로, 완전 성공이 한 번 이상 있었던 작업 5개 × 시드 10개를 평가한다.
+<ul>
+<li><strong>ICL</strong>: 같은 작업의 성공 에피소드 하나(도구 호출과 이미지 포함)를 먼저 읽고 같은 세션에서 작업한다.</li>
+<li><strong>T1</strong>: 에이전트가 성공 에피소드를 텍스트 전용 <code>harness.md</code> 로 요약하고, 새 세션이 이 파일을 프롬프트로 쓴다.</li>
+<li><strong>T2</strong>: 시연과 T1 채점 결과를 보고 에이전트가 <code>harness.md</code> 를 고친다.</li>
+</ul>
+</li>
+</ul>
+<h3 id="실패-분류">실패 분류</h3>
+<p>시도한 서브태스크마다 처음 틀린 단계를 정한다. 먼저 위치·회전 오차로 접근과 정밀도를 가른다 (예: 빔 배치가 목표에서 25 mm·6° 안이지만 좌우 허용치 0.6 mm 밖이면 우선 정밀도 실패). 그다음 VLM 이나 사람이 접근–정밀도 경계를 확인하고 시각 이해 실패와 접근 실패를 구분한다.</p>
+<h2 id="figure-해설">Figure 해설</h2>
+<p><img alt="그림 1 | RoboARCade 의 대표 작업 (22개 중 20개). 단일·양팔 조작, 조립, 물리 퍼즐, 실험실 절차가 섞여 있고 시각 이해·정밀 제어·기억·여러 단계 계획을 함께 요구한다. Blender 로 렌더링한 이미지." loading="lazy" decoding="async" width="1108" height="890" src="/_astro/fig-1.Z2q8dXCc_Z1hrj1N.webp"></p>
+<p><em>그림 1 | RoboARCade 의 대표 작업 (22개 중 20개). 단일·양팔 조작, 조립, 물리 퍼즐, 실험실 절차가 섞여 있고 시각 이해·정밀 제어·기억·여러 단계 계획을 함께 요구한다. Blender 로 렌더링한 이미지. (출처: 원 논문)</em></p>
+<p>그림 1 은 작업 22개 중 20개다. 단일·양팔 조작, 조립, 물리 퍼즐, 실험실 절차가 섞여 있고, 시각 이해·정밀 제어·기억·여러 단계 계획을 함께 요구한다. 이미지는 Blender 로 렌더링한 것이다.</p>
+<p><img alt="그림 2 | FM 으로 로봇을 제어하는 세 방식. 계층형 VLA 는 상위 VLM 이 VLA 에 하위 목표를 주고, Code-as-Policies 는 FM 이 인식·행동 원시 함수를 부르는 프로그램을 쓰며 실행 중에는 빠진다. 에이전트형 로봇 제어(ARC)는 FM 자체가 정책으로, 장면을 보고 제어기 목표를 닫힌 루프로 낸다." loading="lazy" decoding="async" width="1108" height="566" src="/_astro/fig-2.CWrsiiE9_Z28bwQs.webp"></p>
+<p><em>그림 2 | FM 으로 로봇을 제어하는 세 방식. 계층형 VLA 는 상위 VLM 이 VLA 에 하위 목표를 주고, Code-as-Policies 는 FM 이 인식·행동 원시 함수를 부르는 프로그램을 쓰며 실행 중에는 빠진다. 에이전트형 로봇 제어(ARC)는 FM 자체가 정책으로, 장면을 보고 제어기 목표를 닫힌 루프로 낸다. (출처: 원 논문)</em></p>
+<p>그림 2 는 FM 으로 로봇을 제어하는 세 방식을 비교한다. 계층형 VLA 는 상위 모델이 하위 VLA 에 하위 목표를 주고, Code-as-Policies 는 모델이 인식·행동 원시 함수를 부르는 프로그램을 쓰되 실행 중에는 빠진다. ARC 는 모델 자체가 정책이라 장면을 보고 제어기 목표를 닫힌 루프로 낸다. 이 논문은 ARC 만 다룬다.</p>
+<p><img alt="그림 3 | RoboARCade 실패 분석. (A~C) 서브태스크당 시도 횟수에 따른 성공, 시각 이해 + 접근, 시각 이해 정답 비율. (D) 시도한 서브태스크를 첫 시도 성공, 나중 시도 성공, 접근에서 막힘, 정밀도에서 막힘, 잘못된 성공 주장으로 나눈 결과." loading="lazy" decoding="async" width="1108" height="820" src="/_astro/fig-3.C2MyZlcn_ZX5FGk.webp"></p>
+<p><em>그림 3 | RoboARCade 실패 분석. (A~C) 서브태스크당 시도 횟수에 따른 성공, 시각 이해 + 접근, 시각 이해 정답 비율. (D) 시도한 서브태스크를 첫 시도 성공, 나중 시도 성공, 접근에서 막힘, 정밀도에서 막힘, 잘못된 성공 주장으로 나눈 결과. (출처: 원 논문)</em></p>
+<p>그림 3 은 실패 분석이다. (A~C) 서브태스크당 시도 횟수에 따라 성공, 시각 이해 + 접근, 시각 이해가 맞은 비율이 어떻게 오르는지 본다. 재시도는 주로 접근과 성공을 올리고, 시각 이해는 거의 그대로다. (D) 시도한 서브태스크의 결과를 첫 시도 성공, 나중 시도 성공, 접근에서 막힘, 정밀도에서 막힘, 잘못된 성공 주장으로 나눈다. 약한 에이전트는 접근에서 더 많이 막히고, 강한 에이전트는 둘에서 비슷하게 막힌다.</p>
+<h2 id="실험-결과">실험 결과</h2>
+<h3 id="zero-shot-22개-작업--시드-5개">zero-shot (22개 작업 × 시드 5개)</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>모델</th><th>인터페이스</th><th>성공 (%)</th><th>비용 ($/trial)</th><th>턴/EEF</th><th>호출/EEF</th></tr></thead><tbody><tr><td>GPT-5.6 Sol</td><td>VIA</td><td>14.0</td><td>25.05</td><td>3.6</td><td>3.3</td></tr><tr><td>Claude Opus 5</td><td>VIA</td><td>30.3</td><td>60.00 이상</td><td>4.9</td><td>5.5</td></tr><tr><td>Claude Fable 5.1</td><td>Multi-view RGBD</td><td>36.8</td><td>33.16</td><td>1.0</td><td>1.7</td></tr><tr><td>Claude Fable 5.1</td><td>VIA</td><td>43.6</td><td>55.50</td><td>2.2</td><td>7.0</td></tr><tr><td>GPT-6 Astra</td><td>Multi-view RGBD</td><td>48.3</td><td>13.89</td><td>1.3</td><td>1.3</td></tr><tr><td>GPT-6 Astra</td><td>VIA</td><td>49.8</td><td>31.84</td><td>2.3</td><td>3.0</td></tr></tbody></table>
+<p>(턴/EEF, 호출/EEF: 엔드이펙터 명령 하나당 모델 요청 수와 도구 호출 수)</p>
+<ul>
+<li><strong>어디서 실패하나</strong>: 에이전트는 전체 서브태스크의 62~82% 만 시도한다 (예산 소진이나 앞 단계에서 멈춤). 시도한 것 중 시각 이해에서 끝나는 것은 2~6% 뿐이다. 약한 에이전트는 접근에서 더 많이 막히고 (Sol VIA 접근 46% 대 정밀도 29%), 강한 에이전트는 비슷하다 (Astra VIA 각 20%).</li>
+<li><strong>재시도</strong>: Astra VIA 의 서브태스크 성공은 한 번 안에 34% → 두 번 안에 43% → 다섯 번 이상 50%. 시각 이해 실패는 재시도해도 거의 안 고쳐진다 (최대 +1.8%p). 정밀도 실패 다음 시도의 성공은 VIA 에서 33% (Astra)·37% (Fable), RGBD 에서 26%·27%. Sol 은 잘못된 접근 뒤 76% 를 같은 실수로 반복한다.</li>
+<li><strong>끝났는지 아는가</strong>: 잘못된 성공 주장이 시도한 서브태스크의 24% (Astra VIA) ~ 39% (Opus VIA) 다. VIA 는 RGBD 보다 이를 Fable 5%p, Astra 4%p 줄인다. 서브태스크 확인 정확도는 27.7% (Sol VIA) 부터 64.0% (Fable VIA) 까지다.</li>
+<li><strong>모델과 인터페이스</strong>: Astra 가 두 인터페이스 모두에서 가장 강하고 더 싸다. VIA 는 EEF 명령당 모델 턴을 두 배쯤 쓰면서 성공은 Fable +6.8%p, Astra +1.5%p 만 올린다. 늘어난 호출은 움직이기 전에 장면을 살피는 데 쓰인다.</li>
+</ul>
+<h3 id="자율-개선-gpt-6-astra-작업-5개--10회">자율 개선 (GPT-6 Astra, 작업 5개 × 10회)</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>방법</th><th>성공 (%)</th><th>비용 ($/trial)</th><th>턴/EEF</th></tr></thead><tbody><tr><td>baseline</td><td>53.5</td><td>27.60</td><td>2.5</td></tr><tr><td>ICL (성공 시연 1개)</td><td>73.0</td><td>30.55</td><td>3.1</td></tr><tr><td>텍스트 프롬프트 T1</td><td>62.5</td><td>30.76</td><td>3.0</td></tr><tr><td>텍스트 프롬프트 T2</td><td>72.0</td><td>22.75</td><td>2.3</td></tr></tbody></table>
+<ul>
+<li>ICL 은 잘못된 접근에서 멈춰 예산을 다 쓰는 실패를 줄인다. 완전 성공 trial 은 19 → 32 개, 예산 소진은 19 → 6 개다.</li>
+<li>T2 는 ICL 에 거의 맞먹으면서 trial 당 가장 싸다. 긴 시연을 컨텍스트에 싣지 않아도 되기 때문이다.</li>
+<li>성공 에피소드가 하나도 없던 작업(Gamepad)에서도, 실패 기록만으로 쓴 프롬프트가 5회 중 3회, 고친 프롬프트가 5회 중 5회 성공했다. 비용은 48.00 → 30.27 → 27.20 달러로 줄었다.</li>
+<li><strong>남는 실패</strong>: (1) 정밀 배치 두 작업의 성공률은 어떤 방법에서도 비슷하다. (2) 잘못된 성공 주장으로 끝나는 trial 수는 baseline 12, ICL 12, T2 13 으로 거의 그대로다. (3) 장면이 시연과 다르게 흘러가면 즉흥적으로 대응해야 한다.</li>
+</ul>
+<h2 id="한계">한계</h2>
+<p>저자가 밝힌 한계는 다음과 같다.</p>
+<ul>
+<li>비용 때문에 작업 집합과 시드 5개로 평가를 제한했다. 더 많은 시드, 모바일 조작, 로봇 손을 쓰는 정교한 조작으로 넓힐 계획이다.</li>
+<li>현재 인터페이스는 엔드이펙터 명령을 하나씩만 내고 작업도 대부분 준정적이다. 전체 궤적을 내는 인터페이스로 더 동적인 작업을 다룰 여지가 있다.</li>
+<li>API 추론이 비결정적이라 롤아웃을 정확히 재현할 수는 없다. 전체 경향과 시드 평균은 재현 가능하다고 본다.</li>
+</ul>
+<h2 id="비판적-검토">비판적 검토</h2>
+<h3 id="강점">강점</h3>
+<ul>
+<li><strong>ARC 를 같은 조건에서 비교할 수 있게 했다</strong> — 작업·시뮬레이터·채점기를 고정하고 에이전트와 인터페이스만 바꿀 수 있게 설계해, 그동안 5.5% 부터 96.7% 까지 엇갈리던 ARC 결과를 한 자리에서 비교한다. 특권 상태와 채점을 샌드박스 밖에 둔 것도 공정성을 높인다 (근거: 1절, 3.1절).</li>
+<li><strong>실패를 단계별로 나눈 분석이 실용적이다</strong> — 시각 이해·접근·정밀도로 나누고 재시도가 어디로 가는지까지 추적해, “장면은 이해하지만 전략과 정밀 실행에서 막힌다”는 구체적인 결론을 낸다. 잘못된 성공 주장(24~39%)이라는 실패 유형을 따로 센 것도 에이전트 개발에 바로 쓸 수 있는 신호다 (근거: 그림 3, 표 4, 표 5).</li>
+<li><strong>비용을 성능과 함께 보고한다</strong> — trial 당 비용, EEF 명령당 턴·호출·벽시계 시간을 같이 내서 “VIA 는 성공 +1.5~6.8%p 에 비용 1.7~2.3배”라는 교환 관계를 보여 준다 (근거: 표 1, 표 6).</li>
+</ul>
+<h3 id="약점의문">약점·의문</h3>
+<ul>
+<li><strong>시드 5개, 신뢰구간 없음</strong> — zero-shot 결과는 작업당 시드 5개이고 표에 신뢰구간이나 분산이 없다. Astra RGBD 48.3% 와 VIA 49.8% 의 1.5%p 차이처럼 작은 차이가 의미 있는지 판단하기 어렵다 (근거: 표 1, 5절 한계) (해석).</li>
+<li><strong>“성공률”이 서브태스크 비율이다</strong> — 표의 성공률은 완료한 루브릭 서브태스크의 비율이라, 작업 전체를 끝낸 비율과 다르다. 서브태스크 수와 난이도가 작업마다 달라 작업 간 가중치가 균일하지 않을 수 있고, 다른 벤치마크의 성공률과 직접 비교하면 안 된다 (근거: 표 1 설명, 4.1절) (해석).</li>
+<li><strong>자율 개선 실험이 작은 표본에 좁은 조건이다</strong> — 한 모델(Astra), 이미 부분 성공이 있던 작업 5개, 작업당 10회다. “성공 에피소드가 없던 작업에서 100%” 는 한 작업 5회의 결과라 일반화하기 어렵고, 저자도 표본이 작다고 적는다 (근거: 표 2, 표 8).</li>
+<li><strong>ICL 의 시연이 같은 작업·같은 모델의 성공 에피소드다</strong> — 시연을 같은 에이전트의 같은 작업 성공에서 가져오므로, 본 적 없는 작업으로 옮겨 가는 능력은 측정하지 않는다. 시연과 장면이 달라지면 즉흥 대응이 필요하다는 관찰도 이 한계를 보여 준다 (근거: 3.3절, 4.3절 Q6) (해석).</li>
+<li><strong>자율 개선에서 Claude 를 뺀 이유가 비교를 제한한다</strong> — 자율 개선은 Astra 만 평가했고, 그 이유로 Anthropic 의 규칙(reasoning extraction)을 든다. 그 결과 모델 간 자율 개선 능력 차이는 알 수 없다 (근거: 4.1절).</li>
+<li><strong>실패 분류에 사람·VLM 판단이 섞인다</strong> — 접근과 정밀도의 경계, 시각 이해와 접근의 구분을 VLM 이나 사람이 확인하는데, 판정자 간 일치도는 보고하지 않는다 (근거: 4.2절) (해석).</li>
+</ul>
+<h3 id="재현-가능성">재현 가능성</h3>
+<ul>
+<li>코드·영상·전체 기록을 roboarcade.org 에 공개한다고 밝히고, 작업 출처와 프롬프트를 부록에 싣는다. 다만 API 모델의 비결정성 때문에 개별 롤아웃은 재현되지 않으며, trial 당 수십 달러의 비용이 재현의 실질적인 장벽이다 (근거: 재현성 진술, 표 1, 부록 A.2).</li>
+</ul>
+<h2 id="내-생각">내 생각</h2>
+<h2 id="관련-논문">관련 논문</h2>
+<ul>
+<li><strong>VIA</strong> (Hu et al., 2026): 점군 위의 가상 목표 그리퍼로 동작을 미리 맞춰 보는 3D 시각 인터페이스. 이 벤치마크의 인터페이스 하나</li>
+<li><strong>CaP-X</strong> (Fu et al., 2026), <strong>Code as Policies</strong> (Liang et al., 2023): 프로그램을 생성해 로봇을 제어하는 방식</li>
+<li><strong>Claude plays robotics</strong> (Berman et al., 2026), <strong>RoboDojo</strong> (Zhang et al., 2026): 에이전트가 직접 로봇을 제어한 선행 평가</li>
+<li><strong>SayCan</strong>, <strong>Inner Monologue</strong>, <strong>RT-H</strong>: LLM 이 스킬을 고르거나 언어로 중간 동작을 내는 계층형 방식</li>
+<li><strong>π0</strong>, <strong>OpenVLA</strong>, <strong>RT-2</strong>: 로봇 데이터로 파인튜닝한 VLA</li>
+<li><strong>LIBERO</strong>, <strong>RoboCasa365</strong>, <strong>RoboTwin 2.0</strong>, <strong>RoboCerebra</strong>, <strong>EmbodiedBench</strong>: 비교 대상 시뮬레이션 벤치마크</li>
+<li><strong>GEPA</strong>, <strong>DSPy</strong>, <strong>Reflexion</strong>: 가중치 업데이트 없이 프롬프트·반성으로 개선하는 방법</li>
+</ul><div class="notes-editor" hidden data-path="content/papers/roboarcade-benchmarking-agentic-robot-control/index.ko.md" data-notes data-pagefind-ignore data-astro-cid-krmc5xkp><button type="button" class="ne-open" data-astro-cid-krmc5xkp>내 생각 쓰기</button><form class="ne-form" hidden data-astro-cid-krmc5xkp><textarea rows="8" aria-label="내 생각 (markdown)" placeholder="markdown 으로 쓰기" data-astro-cid-krmc5xkp></textarea><div class="ne-actions" data-astro-cid-krmc5xkp><button type="submit" data-astro-cid-krmc5xkp>저장</button><button type="button" class="ne-delete" data-astro-cid-krmc5xkp>지우기</button><button type="button" class="ne-cancel" data-astro-cid-krmc5xkp>취소</button><span class="ne-status" role="status" data-astro-cid-krmc5xkp></span></div></form></div><div class="post-admin" hidden data-dir="content/papers/roboarcade-benchmarking-agentic-robot-control" data-lang="ko" data-incoming="[]" data-relations="[]" data-pagefind-ignore data-astro-cid-krmc5xkp></div></div><nav class="toc" aria-labelledby="toc-h" data-pagefind-ignore data-astro-cid-krmc5xkp><h2 id="toc-h" data-astro-cid-krmc5xkp>목차</h2><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#tldr" data-astro-cid-krmc5xkp>TL;DR</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#문제-정의" data-astro-cid-krmc5xkp>문제 정의</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#핵심-아이디어" data-astro-cid-krmc5xkp>핵심 아이디어</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#방법론" data-astro-cid-krmc5xkp>방법론</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#작업-구성" data-astro-cid-krmc5xkp>작업 구성</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#두-인터페이스" data-astro-cid-krmc5xkp>두 인터페이스</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#평가-설정" data-astro-cid-krmc5xkp>평가 설정</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#실패-분류" data-astro-cid-krmc5xkp>실패 분류</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#figure-해설" data-astro-cid-krmc5xkp>Figure 해설</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#실험-결과" data-astro-cid-krmc5xkp>실험 결과</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#zero-shot-22개-작업--시드-5개" data-astro-cid-krmc5xkp>zero-shot (22개 작업 × 시드 5개)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#자율-개선-gpt-6-astra-작업-5개--10회" data-astro-cid-krmc5xkp>자율 개선 (GPT-6 Astra, 작업 5개 × 10회)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#한계" data-astro-cid-krmc5xkp>한계</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#비판적-검토" data-astro-cid-krmc5xkp>비판적 검토</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#강점" data-astro-cid-krmc5xkp>강점</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#약점의문" data-astro-cid-krmc5xkp>약점·의문</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#재현-가능성" data-astro-cid-krmc5xkp>재현 가능성</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#내-생각" data-astro-cid-krmc5xkp>내 생각</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#관련-논문" data-astro-cid-krmc5xkp>관련 논문</a></li></ol></nav></div></article><aside class="after wrap" data-pagefind-ignore data-astro-cid-krmc5xkp><section aria-labelledby="related-h" data-astro-cid-krmc5xkp><h2 id="related-h" data-astro-cid-krmc5xkp>같은 태그의 글</h2><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-02" data-astro-cid-gc2g3jd6>2026년 12월 2일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/on-agentic-manipulation-policies/" data-astro-cid-gc2g3jd6>On Agentic Manipulation Policies</a></h3><p class="summary" data-astro-cid-gc2g3jd6>시연으로 학습한 VLA·WAM 대신 범용 AI 모델이 코드로 로봇 팔을 직접 지휘하는 에이전트형 조작 정책(AMP)을 분석한다. 스킬을 주지 않는 하네스 AMP1 이 RoboLab-120 에서 zero-shot 85.6%, 실물 108회 중 104회 성공을 내지만, 실행 시간의 대부분이 모델 추론이라 느리다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/task/agent/" title="task/agent" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>에이전트</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/task/code-generation/" title="task/code-generation" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>코드 생성</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/task/reasoning/" title="task/reasoning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>추론</span></a></li></ul></div></article><article class="row" data-type="study" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>공부</span><time datetime="2026-11-19" data-astro-cid-gc2g3jd6>2026년 11월 19일</time></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/study/robot-hand-and-rl-chapter-1/" data-astro-cid-gc2g3jd6>Robot Hand와 RL · 1장. 강화학습의 언어</a></h3><p class="summary" data-astro-cid-gc2g3jd6>에이전트·환경·보상·MDP·정책·가치함수 등 강화학습 기본 개념을 로봇 손 예시로 설명하고 CartPole 실습으로 reset-step 루프와 규칙 정책을 비교한다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/task/benchmarking/" title="task/benchmarking" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>벤치마크·성능 측정</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-11-09" data-astro-cid-gc2g3jd6>2026년 11월 9일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/la-jepa-compact-robot-policies-with/" data-astro-cid-gc2g3jd6>La-JEPA: Compact Robot Policies with Latent World Modeling</a></h3><p class="summary" data-astro-cid-gc2g3jd6>La-JEPA는 사전학습된 V-JEPA 2.1 인코더의 특징 공간에서 정책을 처음부터 학습하는 컴팩트한 월드-액션 모델로, 학습 시 미래 특징 예측을 함께 하고 추론 시에는 동작만 생성한다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/world-model/" title="method/world-model" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>월드 모델</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/task/benchmarking/" title="task/benchmarking" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>벤치마크·성능 측정</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-11-09" data-astro-cid-gc2g3jd6>2026년 11월 9일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/spatial-umi-dream-scaling-world-action/" data-astro-cid-gc2g3jd6>Spatial-UMI-Dream: Scaling World Action Models with Metric Geometry for UMI Manipulation</a></h3><p class="summary" data-astro-cid-gc2g3jd6>Spatial-UMI-Dream은 RGB·metric depth·action을 함께 예측하는 5B 월드 액션 모델로, 605시간 UMI 데이터에서 두 단계 사전학습을 수행한다. RoboTwin-UMI 시뮬레이션 벤치마크와 실세계 이두 조작 작업에서 in-domain 성능과 환경·로봇 embodiment 일반화 성능을 평가한다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/world-model/" title="method/world-model" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>월드 모델</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/training/pretraining/" title="method/training/pretraining" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>학습</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>사전학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/task/benchmarking/" title="task/benchmarking" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>벤치마크·성능 측정</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/architecture/diffusion/" title="method/architecture/diffusion" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>아키텍처</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>디퓨전</span></a></li></ul></div></article></section></aside></main><footer class="wrap" data-astro-cid-hkbrpulz><p class="site-footer" data-astro-cid-hkbrpulz>Tech Blog</p></footer><dialog class="search" aria-label="글 검색" data-unavailable="검색 색인은 사이트를 빌드할 때 만들어집니다. npm run build 후 npm run preview 에서 확인하세요." data-astro-cid-ac66eqjo><div class="search-head" data-astro-cid-ac66eqjo><h2 data-astro-cid-ac66eqjo>글 검색</h2><button type="button" class="close" data-search-close data-astro-cid-ac66eqjo>닫기</button></div><div id="pagefind" class="search-body" data-astro-cid-ac66eqjo></div></dialog><script type="module">var e=document.querySelector(`dialog.search`),t=e.querySelector(`#pagefind`),n=!1;async function r(){if(!n){n=!0;try{let e=document.createElement(`link`);e.rel=`stylesheet`,e.href=`/pagefind/pagefind-ui.css`,document.head.append(e),await new Promise((e,t)=>{let n=document.createElement(`script`);n.src=`/pagefind/pagefind-ui.js`,n.onload=()=>e(),n.onerror=()=>t(Error(`pagefind missing`)),document.head.append(n)}),new PagefindUI({element:t,showSubResults:!0,showImages:!1,autofocus:!0})}catch{t.textContent=e.dataset.unavailable??``}}}function i(){e.showModal(),r(),t.querySelector(`input`)?.focus()}document.querySelectorAll(`[data-search-open]`).forEach(e=>e.addEventListener(`click`,i)),e.querySelector(`[data-search-close]`).addEventListener(`click`,()=>e.close()),e.addEventListener(`click`,t=>{t.target===e&&e.close()}),document.addEventListener(`keydown`,t=>{let n=t.target.tagName;e.open||n===`INPUT`||n===`TEXTAREA`||(t.key===`/`||(t.metaKey||t.ctrlKey)&&t.key.toLowerCase()===`k`)&&(t.preventDefault(),i())});</script></body></html><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_0_lang.C9cTWiA5.js"></script><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_1_lang.BhCYdHk-.js"></script>
