@@ -1,0 +1,423 @@
+<!DOCTYPE html><html lang="ko" data-astro-cid-hkbrpulz><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>03. 동적 계획법 | Tech Blog</title><meta name="description" content="모델(P, R)을 안다는 가정에서 반복 policy evaluation을 정리한다. Bellman 기대 연산자의 contraction으로 수렴을 보이고, 복도 예제에서 동기/in-place 업데이트와 갱신 순서의 효과, 멈춤 기준의 실제 오차 상한 γ/(1−γ), 로봇에서의 차원의 저주와 LQR 예외를 다룬다."><meta property="og:title" content="03. 동적 계획법"><meta property="og:description" content="모델(P, R)을 안다는 가정에서 반복 policy evaluation을 정리한다. Bellman 기대 연산자의 contraction으로 수렴을 보이고, 복도 예제에서 동기/in-place 업데이트와 갱신 순서의 효과, 멈춤 기준의 실제 오차 상한 γ/(1−γ), 로봇에서의 차원의 저주와 LQR 예외를 다룬다."><meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e131b" media="(prefers-color-scheme: dark)"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" hreflang="en" href="/en/study/03-dynamic-programming/"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"><script>
+      // 깜빡임 방지: 렌더 전에 테마 결정 (저장값 > 시스템 설정)
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {}
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.BJamWqg3.css"><style>.tagpath[data-astro-cid-jjfiepte]{font-size:var(--step--1);color:var(--ink-3);flex-wrap:wrap;align-items:baseline;gap:0 .3em;line-height:1.6;text-decoration:none;display:inline-flex}.leaf[data-astro-cid-jjfiepte]{color:var(--ink-2);font-weight:500}.sep[data-astro-cid-jjfiepte]{opacity:.55}.tagpath[data-astro-cid-jjfiepte]:hover .leaf[data-astro-cid-jjfiepte]{color:var(--ink);text-underline-offset:.2em;text-decoration:underline}.row[data-astro-cid-gc2g3jd6]{border-top:1px solid var(--rule);grid-template-columns:8.5rem 1fr;gap:.25rem 1.5rem;padding-block:1.6rem;display:grid}.meta[data-astro-cid-gc2g3jd6]{font-size:var(--step--1);color:var(--ink-3);font-variant-numeric:tabular-nums;flex-direction:column;gap:.15rem;padding-top:.3rem;display:flex}.type[data-astro-cid-gc2g3jd6]{color:var(--type);align-items:center;gap:.45rem;font-weight:600;display:inline-flex}.type[data-astro-cid-gc2g3jd6]:before{content:"";background:var(--type);border-radius:2px;width:.5rem;height:.5rem}.pending[data-astro-cid-gc2g3jd6]{color:var(--ink-3);align-self:flex-start;font-size:.75rem}.draft[data-astro-cid-gc2g3jd6]{border:1px dashed var(--rule-strong);border-radius:4px;align-self:flex-start;margin-top:.3rem;padding:0 .4rem;font-size:.75rem}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-2);margin:0;font-weight:600;line-height:1.35}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]{background-image:linear-gradient(var(--type), var(--type));background-position:0 100%;background-repeat:no-repeat;background-size:0 2px;text-decoration:none;transition:background-size .2s}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:hover,.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:focus-visible{background-size:100% 2px}.summary[data-astro-cid-gc2g3jd6]{max-width:62ch;color:var(--ink-2);margin:.45rem 0 0}.tags[data-astro-cid-gc2g3jd6]{flex-wrap:wrap;gap:.1rem 1.1rem;margin:.6rem 0 0;padding:0;list-style:none;display:flex}@media (width<=640px){.row[data-astro-cid-gc2g3jd6]{grid-template-columns:1fr;padding-block:1.25rem}.meta[data-astro-cid-gc2g3jd6]{flex-flow:wrap;gap:.75rem;padding-top:0}.draft[data-astro-cid-gc2g3jd6]{margin-top:0}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-1)}}
+</style><link rel="stylesheet" href="/_astro/_slug_.y0bcMRw3.css"></head><body data-astro-cid-hkbrpulz><a class="skip" href="#main" data-astro-cid-hkbrpulz>본문 바로가기</a><header class="site-header wrap" data-astro-cid-nen7h5rs><a class="wordmark" href="/ko/" translate="no" data-astro-cid-nen7h5rs>Tech Blog</a><nav class="nav" aria-label="주 메뉴" data-astro-cid-nen7h5rs><ul data-astro-cid-nen7h5rs><li data-type="paper" data-astro-cid-nen7h5rs><a href="/ko/papers/" data-astro-cid-nen7h5rs>논문</a></li><li data-type="study" data-astro-cid-nen7h5rs><a href="/ko/study/" aria-current="page" data-astro-cid-nen7h5rs>공부</a></li><li data-type="dev" data-astro-cid-nen7h5rs><a href="/ko/dev/" data-astro-cid-nen7h5rs>개발</a></li><li data-type="clip" data-astro-cid-nen7h5rs><a href="/ko/clips/" data-astro-cid-nen7h5rs>클립</a></li><li data-astro-cid-nen7h5rs><a href="/ko/graph/" data-astro-cid-nen7h5rs>그래프</a></li><li data-astro-cid-nen7h5rs><a href="/ko/tags/" data-astro-cid-nen7h5rs>태그</a></li></ul></nav><div class="tools" data-astro-cid-nen7h5rs><button class="icon-btn" type="button" data-search-open aria-label="검색" aria-keyshortcuts="/" data-astro-cid-nen7h5rs><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg></button><a class="lang" href="/en/study/03-dynamic-programming/" hreflang="en" aria-label="영어로 보기" data-astro-cid-nen7h5rs>English</a><button class="icon-btn" type="button" data-theme-toggle data-label-light="라이트 모드로 전환" data-label-dark="다크 모드로 전환" aria-label="다크 모드로 전환" data-astro-cid-nen7h5rs><svg class="sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg><svg class="moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" data-astro-cid-nen7h5rs></path></svg></button></div></header><script type="module">var e=document.querySelector(`[data-theme-toggle]`),t=document.documentElement,n=()=>{let n=t.dataset.theme===`dark`;document.querySelectorAll(`meta[name="theme-color"]`).forEach(e=>{e.setAttribute(`content`,n?`#0e131b`:`#f4f6f9`),e.removeAttribute(`media`)}),e.setAttribute(`aria-label`,(n?e.dataset.labelLight:e.dataset.labelDark)??``),e.setAttribute(`aria-pressed`,String(n))};n(),e.addEventListener(`click`,()=>{t.dataset.theme=t.dataset.theme===`dark`?`light`:`dark`;try{localStorage.setItem(`theme`,t.dataset.theme)}catch{}n()});</script><main id="main" data-astro-cid-hkbrpulz><article class="post wrap" data-type="study" data-pagefind-body data-astro-cid-krmc5xkp><header class="head" data-astro-cid-krmc5xkp><div class="meta" data-astro-cid-krmc5xkp><a class="type" href="/ko/study/" data-pagefind-ignore data-astro-cid-krmc5xkp>공부</a><time datetime="2026-12-04" data-astro-cid-krmc5xkp>2026년 12월 4일</time></div><h1 data-astro-cid-krmc5xkp>03. 동적 계획법</h1><p class="summary" data-astro-cid-krmc5xkp>모델(P, R)을 안다는 가정에서 반복 policy evaluation을 정리한다. Bellman 기대 연산자의 contraction으로 수렴을 보이고, 복도 예제에서 동기/in-place 업데이트와 갱신 순서의 효과, 멈춤 기준의 실제 오차 상한 γ/(1−γ), 로봇에서의 차원의 저주와 LQR 예외를 다룬다.</p><dl class="source" data-astro-cid-krmc5xkp><dt data-astro-cid-krmc5xkp>첨부</dt><dd data-astro-cid-krmc5xkp><a href="/files/study/03-dynamic-programming/rl_03.md" rel="noopener" data-astro-cid-krmc5xkp>원본 Markdown</a></dd></dl><ul class="tags" data-pagefind-ignore data-astro-cid-krmc5xkp><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>방법론</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/domain/machine-learning/" title="domain/machine-learning" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>분야</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>머신러닝</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/domain/robotics/" title="domain/robotics" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>분야</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로보틱스</span></a></li></ul><div class="tags-editor" hidden data-dir="content/study/03-dynamic-programming" data-pagefind-ignore data-astro-cid-krmc5xkp></div></header><div class="columns" data-astro-cid-krmc5xkp><div class="prose" data-astro-cid-krmc5xkp><details class="toc-inline" data-pagefind-ignore data-astro-cid-krmc5xkp><summary data-astro-cid-krmc5xkp>목차</summary><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#s1" data-astro-cid-krmc5xkp>01 큰 그림: DP가 하는 일</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s2" data-astro-cid-krmc5xkp>02 왜 또 반복으로 푸나</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s3" data-astro-cid-krmc5xkp>03 반복 policy evaluation</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s4" data-astro-cid-krmc5xkp>04 복도에서 직접 돌려 보기</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s5" data-astro-cid-krmc5xkp>05 동기 vs in-place</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s6" data-astro-cid-krmc5xkp>06 언제 멈추나</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s7" data-astro-cid-krmc5xkp>07 🤖 로봇에서 보면</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s8" data-astro-cid-krmc5xkp>08 정리 &amp;#x26; 다음</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#quiz" data-astro-cid-krmc5xkp>? 확인 문제</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#qa" data-astro-cid-krmc5xkp>Q&amp;#x26;A 질문 &amp;#x26; 답변</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#refs" data-astro-cid-krmc5xkp>📚 더 읽을거리</a></li></ol></details><style>
+.rawhtml { --fg: var(--ink); --text: var(--ink); --muted: var(--ink-3); --line: var(--rule); --border: var(--rule) }
+.rawhtml :is(h2, h3) > span:first-child:not(:only-child) { margin-right: 0.5em }
+.rawhtml { --acc: #2f6bd8; --acc-soft: #e2ebfb; --warm: #c9701c; --warm-soft: #fbecd9; --green: #23875a; --green-soft: #dcf1e6; --red: #c24141; --red-soft: #f9e0e0; --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100 }
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) .rawhtml { --acc: #6d9cf0; --acc-soft: #1f2d48; --warm: #e7a15a; --warm-soft: #3a2b1a; --green: #5cc493; --green-soft: #183527; --red: #e57777; --red-soft: #3d1f22; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500 }
+}
+.rawhtml h2 .num { font-family: var(--font-mono); font-size: .95rem; color: var(--acc); background: var(--acc-soft); border-radius: 6px; padding: 2px 8px }
+.rawhtml .lead { color: var(--muted); margin: 0 }
+.rawhtml .meta { color: var(--muted); font-size: .9rem; margin-top: 12px }
+.rawhtml nav.toc { margin: 32px 0 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px }
+.rawhtml nav.toc ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 16px }
+.rawhtml nav.toc a { text-decoration: none; color: var(--fg); font-size: .95rem }
+.rawhtml nav.toc a:hover { color: var(--acc) }
+.rawhtml nav.toc .n { font-family: var(--font-mono); color: var(--muted); margin-right: 8px; font-size: .85rem }
+.rawhtml figure { position: relative; margin: 24px 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px }
+.rawhtml figure svg { display: block; width: 100%; height: auto }
+.rawhtml figcaption { color: var(--muted); font-size: .88rem; margin-top: 12px }
+.rawhtml figcaption b { color: var(--fg) }
+.rawhtml .table-wrap { overflow-x: auto }
+.rawhtml .callout { border-left: 4px solid var(--acc); background: var(--acc-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0 }
+.rawhtml .callout.warm { border-color: var(--warm); background: var(--warm-soft) }
+.rawhtml .callout.green { border-color: var(--green); background: var(--green-soft) }
+.rawhtml .robot { border: 1px dashed var(--line); border-radius: 10px; padding: 12px 16px; margin: 16px 0; background: var(--surface) }
+.rawhtml .robot > b:first-child { color: var(--green) }
+.rawhtml .formula { font-family: var(--font-mono); font-size: 1.02rem; text-align: center; padding: 16px 8px; margin: 16px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; white-space: nowrap; line-height: 1.9 }
+.rawhtml .formula .lbl { display: block; font-family: var(--font-sans); font-size: .82rem; color: var(--muted) }
+.rawhtml .hl-a { color: var(--acc); font-weight: 600 }
+.rawhtml .hl-w { color: var(--warm); font-weight: 600 }
+.rawhtml svg text { font-family: var(--font-sans); font-size: 13px; fill: var(--fg) }
+.rawhtml svg .mut { fill: var(--muted); font-size: 12px }
+.rawhtml svg .small { font-size: 11px }
+.rawhtml svg .bold { font-weight: 700 }
+.rawhtml svg .mono { font-family: var(--font-mono) }
+.rawhtml .s-box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5 }
+.rawhtml .s-acc { fill: var(--acc-soft); stroke: var(--acc); stroke-width: 1.5 }
+.rawhtml .s-warm { fill: var(--warm-soft); stroke: var(--warm); stroke-width: 1.5 }
+.rawhtml .s-green { fill: var(--green-soft); stroke: var(--green); stroke-width: 1.5 }
+.rawhtml .s-red { fill: var(--red-soft); stroke: var(--red); stroke-width: 1.5 }
+.rawhtml .s-frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 5 4 }
+.rawhtml .s-line { fill: none; stroke: var(--muted); stroke-width: 1.5 }
+.rawhtml .s-accline { fill: none; stroke: var(--acc); stroke-width: 2 }
+.rawhtml .s-warmline { fill: none; stroke: var(--warm); stroke-width: 2 }
+.rawhtml .s-ahead { fill: var(--muted) }
+.rawhtml .s-ahead-acc { fill: var(--acc) }
+.rawhtml .s-ahead-warm { fill: var(--warm) }
+.rawhtml .grid { stroke: var(--line); stroke-width: 1 }
+.rawhtml .axis { stroke: var(--muted); stroke-width: 1 }
+.rawhtml .control { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: .92rem }
+.rawhtml .control input[type="range"] { flex: 1; min-width: 140px; accent-color: var(--acc) }
+.rawhtml .control output { font-family: var(--font-mono); min-width: 3em }
+.rawhtml .control label { display: inline-flex; align-items: center; gap: 6px }
+.rawhtml .btn { font: inherit; font-size: .86rem; padding: 5px 12px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: var(--bg); color: var(--fg) }
+.rawhtml .btn:hover { border-color: var(--acc) }
+.rawhtml .readout { font-family: var(--font-mono); font-size: .82rem; color: var(--muted); margin-top: 8px; overflow-x: auto; white-space: nowrap }
+.rawhtml .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .86rem; margin: 0 0 8px }
+.rawhtml .legend span { display: inline-flex; align-items: center; gap: 6px }
+.rawhtml .legend i { width: 18px; height: 3px; border-radius: 2px; display: inline-block }
+.rawhtml .legend i.dash { background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 7px) !important }
+.rawhtml .tip { position: absolute; pointer-events: none; display: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: .8rem; line-height: 1.5; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; z-index: 2 }
+.rawhtml .tip .k { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle }
+.rawhtml .tip b { font-family: var(--font-mono); font-weight: 600 }
+.rawhtml .areas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
+.rawhtml .qa-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
+.rawhtml .qa-tools button { font: inherit; font-size: .88rem; padding: 6px 12px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg) }
+.rawhtml details.qa, .rawhtml details.quiz { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin: 12px 0; padding: 0 }
+.rawhtml details.qa summary, .rawhtml details.quiz summary { cursor: pointer; padding: 16px 20px; list-style: none; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: baseline }
+.rawhtml details.qa summary::-webkit-details-marker, .rawhtml details.quiz summary::-webkit-details-marker { display: none }
+.rawhtml details .qn { font-family: var(--font-mono); font-weight: 600; color: var(--warm); background: var(--warm-soft); border-radius: 6px; padding: 1px 8px; font-size: .9rem }
+.rawhtml details.quiz .qn { color: var(--acc); background: var(--acc-soft) }
+.rawhtml details .qt { font-weight: 500 }
+.rawhtml details .stage { display: block; color: var(--muted); font-size: .8rem; font-weight: 400 }
+.rawhtml details .ans { padding: 0 20px 16px 20px; border-top: 1px solid var(--line) }
+.rawhtml details .ans ul { padding-left: 20px }
+.rawhtml .hint { font-size: .85rem; color: var(--muted) }
+.rawhtml .checklist { list-style: none; padding: 0 }
+.rawhtml .checklist li { padding: 10px 14px 10px 40px; position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 8px 0 }
+.rawhtml .checklist li::before { content: "✓"; position: absolute; left: 14px; top: 10px; color: var(--green); font-weight: 700 }
+.rawhtml .checklist .ref { color: var(--muted); font-size: .85rem }
+.rawhtml .refs li { margin: 4px 0 }
+@media (max-width: 560px) {
+.rawhtml figure { padding: 12px }
+.rawhtml .areas { grid-template-columns: 1fr }
+}
+</style>
+<div class="rawhtml">
+<svg aria-hidden="true" height="0" style="position:absolute" width="0">
+<defs>
+<marker id="ah" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead" d="M0,0 L10,5 L0,10 z"></path></marker>
+<marker id="ah-acc" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead-acc" d="M0,0 L10,5 L0,10 z"></path></marker>
+<marker id="ah-warm" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead-warm" d="M0,0 L10,5 L0,10 z"></path></marker>
+</defs>
+</svg>
+
+
+
+
+<section>
+<h2 id="s1"><span class="num">01</span>큰 그림: DP가 하는 일</h2>
+<p>02에서 본 루프를 <b>모델 p(s'|s,a)와 R을 다 안다</b>는 가정에서 정확한 알고리즘으로 만드는 것이 03이다. 이 가정이 DP의 정체성이자 한계다. 04 MC와 05 TD는 이 가정을 빼고 같은 일을 한다.</p>
+<figure>
+<svg aria-label="평가, 선택, 개선 세 상자가 화살표로 이어지고 개선에서 다시 평가로 돌아오는 루프. 평가가 강조되어 있고 03-1에서 다룬다고 표시. 전체가 모델을 안다는 점선 틀 안에 있다" role="img" viewBox="0 0 720 210">
+<rect class="s-frame" height="190" rx="12" width="700" x="10" y="10"></rect>
+<text class="mut small" x="26" y="34">가정: 모델 p(s'|s,a), R(s,a)를 안다 = DP</text>
+<rect class="s-acc" height="70" rx="10" width="180" x="40" y="60"></rect>
+<text class="bold" text-anchor="middle" x="130" y="90">① 평가</text>
+<text class="small" text-anchor="middle" x="130" y="112">π → V<tspan baseline-shift="super" font-size="9">π</tspan></text>
+<rect class="s-box" height="70" rx="10" width="180" x="270" y="60"></rect>
+<text class="bold" text-anchor="middle" x="360" y="90">② 선택</text>
+<text class="small" text-anchor="middle" x="360" y="112">V<tspan baseline-shift="super" font-size="9">π</tspan> → Q<tspan baseline-shift="super" font-size="9">π</tspan>(s,a) 비교</text>
+<rect class="s-box" height="70" rx="10" width="180" x="500" y="60"></rect>
+<text class="bold" text-anchor="middle" x="590" y="90">③ 개선</text>
+<text class="small" text-anchor="middle" x="590" y="112">π ← greedy(Q<tspan baseline-shift="super" font-size="9">π</tspan>)</text>
+<line class="s-line" marker-end="url(#ah)" x1="222" x2="266" y1="95" y2="95"></line>
+<line class="s-line" marker-end="url(#ah)" x1="452" x2="496" y1="95" y2="95"></line>
+<path class="s-line" d="M590 132 C590 175 130 175 130 134" marker-end="url(#ah)"></path>
+<text class="mut small" text-anchor="middle" x="360" y="186">정책이 바뀌면 점수도 바뀐다 → 다시 ①</text>
+<text class="small bold" style="fill:var(--acc)" text-anchor="middle" x="130" y="52">03-1 지금 여기</text>
+<text class="mut small" text-anchor="middle" x="475" y="52">03-2 개선 정리 · 03-3 policy iteration</text>
+</svg>
+<figcaption><b>그림 1.</b> DP는 이 루프를 돌린다. 03-1은 첫 칸 <b>평가</b>: 정책 π가 주어졌을 때 V<sup>π</sup>를 구하는 것. 03-3 policy iteration은 이 루프 전체, 03-4 value iteration은 ①을 한 번만 대충 하고 바로 ③으로 가는 버전이다.</figcaption>
+</figure>
+</section>
+
+<section>
+<h2 id="s2"><span class="num">02</span>왜 또 반복으로 푸나</h2>
+<p>02에서 V<sup>π</sup> = (I − γP<sup>π</sup>)<sup>−1</sup>R<sup>π</sup>로 한 번에 풀었다. 그런데 문제가 있다.</p>
+<div class="table-wrap"><table>
+<tbody><tr><th></th><th>선형시스템 직접 풀이</th><th>반복 풀이</th></tr>
+<tr><td>비용</td><td>O(|S|³) 한 번</td><td>sweep 한 번에 O(|S|²|A|), 전이가 sparse하면 O(|S| · 분기 수)</td></tr>
+<tr><td>상태 100만 개</td><td>10<sup>18</sup> 연산, 행렬 저장도 불가</td><td>sweep 한 번에 수백만 연산</td></tr>
+<tr><td>대략적인 답</td><td>끝까지 풀어야 나온다</td><td><b>몇 번만 돌려도 쓸 만한 답</b></td></tr>
+</tbody></table></div>
+<div class="callout">마지막 줄이 핵심이다. 03-3에서 "정책을 개선하는 데 V<sup>π</sup>가 정확할 필요는 없다"가 드러나고, 이게 value iteration으로 이어진다.</div>
+</section>
+
+<section>
+<h2 id="s3"><span class="num">03</span>반복 policy evaluation</h2>
+<div class="formula">V<sub>k+1</sub>(s) = Σ<sub>a</sub> π(a|s) Σ<sub>s'</sub> p(s'|s,a) [ <span class="hl-w">R(s,a,s')</span> + γ <span class="hl-a">V<sub>k</sub>(s')</span> ]    즉 V<sub>k+1</sub> = T<sup>π</sup>V<sub>k</sub>
+<span class="lbl">02-9의 Bellman 기대 연산자를 그대로 반복 · 우변 전체 = <b>backup</b>: <span class="hl-a">다음 칸의 값</span>을 끌어와 지금 칸의 값을 덮어쓴다</span></div>
+<p><b>수렴 근거는 02-9의 contraction이다.</b> T<sup>π</sup>는 γ-수축이므로 어디서 시작하든 유일한 고정점 V<sup>π</sup>로 가고, 오차는 ‖V<sub>k</sub> − V<sup>π</sup>‖<sub>∞</sub> ≤ γ<sup>k</sup>‖V<sub>0</sub> − V<sup>π</sup>‖<sub>∞</sub>로 줄어든다. 새로 증명할 것은 없다. 02에서 해 둔 증명을 여기서 쓰는 것이다.</p>
+<pre><code>Iterative policy evaluation
+  입력: π, 모델 p, R, γ, 멈춤 기준 θ
+  V ← 0 (아무 값이나 가능)
+  repeat:
+      Δ ← 0
+      for s in S:
+          v ← V(s)
+          V(s) ← Σ_a π(a|s) Σ_s' p(s'|s,a) [R + γ V(s')]     ← in-place (배열 하나)
+          Δ ← max(Δ, |v − V(s)|)
+  until Δ &#x3C; θ</code></pre>
+<p class="hint">Sutton &#x26; Barto 4.1의 의사코드와 같은 형태다. 배열 하나로 바로 덮어쓰는 in-place 버전이다(5장).</p>
+</section>
+
+<section>
+<h2 id="s4"><span class="num">04</span>복도에서 직접 돌려 보기</h2>
+<p>02의 복도를 그대로 쓴다. S0–S1–S2–S3, S3에서 →로 가면 +1을 받고 종료, S0에서 ←는 제자리, γ = 0.9, 정책은 <b>랜덤</b>(←, →를 반씩). 정답은 02에서 선형시스템으로 구한 V<sup>π</sup> = (0.275, 0.336, 0.472, 0.712)다.</p>
+<figure>
+<div class="legend">
+<span><i style="background:var(--s1)"></i>동기</span>
+<span><i style="background:var(--s2)"></i>in-place S0→S3</span>
+<span><i style="background:var(--s3)"></i>in-place S3→S0</span>
+<span><i class="dash"></i>정답 V<sup>π</sup> · 이론 상한 γ<sup>k</sup>‖V<sub>0</sub> − V<sup>π</sup>‖</span>
+</div>
+<svg aria-label="왼쪽은 복도 네 칸의 현재 가치 막대와 점선으로 표시한 정답 V pi. 이번 sweep에서 값이 바뀐 칸은 주황 테두리로 강조된다. 오른쪽은 sweep 횟수에 따른 정답과의 최대 오차를 로그 축으로 세 가지 업데이트 방식에 대해 그린 그래프" id="peSvg" role="img" viewBox="0 0 720 300"></svg>
+<div class="control">
+<span>방식</span>
+<label><input checked name="peMode" type="radio" value="sync"> 동기</label>
+<label><input name="peMode" type="radio" value="fwd"> in-place S0→S3</label>
+<label><input name="peMode" type="radio" value="bwd"> in-place S3→S0</label>
+</div>
+<div class="control">
+<button class="btn" id="peStep" type="button">1 sweep</button>
+<button class="btn" id="peStep10" type="button">10 sweep</button>
+<button class="btn" id="peReset" type="button">처음부터</button>
+</div>
+<div class="control">
+<label for="peG">γ</label>
+<input id="peG" max="0.99" min="0.5" step="0.01" type="range" value="0.9">
+<output id="peGOut">0.90</output>
+</div>
+<div class="control">
+<label for="peP">정책 π(→)</label>
+<input id="peP" max="1" min="0.05" step="0.05" type="range" value="0.5">
+<output id="pePOut">0.50</output>
+</div>
+<div class="readout" id="peRead"></div>
+<figcaption><b>그림 2.</b> 반복 policy evaluation을 브라우저에서 직접 돌린다. 주황 테두리 = 이번 sweep에서 값이 바뀐 칸. <b>동기로 "1 sweep"을 네 번 눌러 보자</b>: 보상 정보가 <b>한 sweep에 한 칸씩</b> 뒤로 번진다. S0는 4번째 sweep에야 0이 아니게 된다. <b>방식을 "S3→S0"로 바꿔서 한 번 눌러 보자</b>: 첫 sweep에 S3부터 갱신하고 그 값을 바로 S2, S1, S0이 쓰므로 한 번에 끝까지 번진다. γ를 0.99로 올리면 세 방식 모두 훨씬 느려진다.</figcaption>
+</figure>
+<div class="table-wrap"><table>
+<tbody><tr><th>k (동기)</th><th>S0</th><th>S1</th><th>S2</th><th>S3</th><th>최대 오차</th></tr>
+<tr><td>1</td><td>0</td><td>0</td><td>0</td><td><b>0.5</b></td><td>0.47</td></tr>
+<tr><td>2</td><td>0</td><td>0</td><td><b>0.225</b></td><td>0.5</td><td>0.34</td></tr>
+<tr><td>3</td><td>0</td><td><b>0.101</b></td><td>0.225</td><td>0.601</td><td>0.27</td></tr>
+<tr><td>10</td><td>0.185</td><td>0.254</td><td>0.414</td><td>0.679</td><td>0.09</td></tr>
+<tr><td>20</td><td>0.258</td><td>0.321</td><td>0.461</td><td>0.706</td><td>0.017</td></tr>
+<tr><td>37</td><td colspan="4">정답과 0.001 이내</td><td>&#x3C; 0.001</td></tr>
+</tbody></table></div>
+<div class="callout green"><b>V<sub>k</sub>의 의미</b>: V<sub>0</sub> = 0에서 시작하면 V<sub>k</sub>(s)는 "s에서 <b>k스텝까지만</b> 보고 받는 할인 보상의 기댓값"이다. S0에서 G까지는 최소 4스텝이 걸리므로 V<sub>1</sub> ~ V<sub>3</sub>(S0) = 0이다. sweep을 한 번 할 때마다 시야가 한 스텝 늘어난다.</div>
+</section>
+
+<section>
+<h2 id="s5"><span class="num">05</span>동기 vs in-place</h2>
+<div class="table-wrap"><table>
+<tbody><tr><th></th><th>동기 (synchronous)</th><th>in-place</th></tr>
+<tr><td>메모리</td><td>배열 2개 (V<sub>k</sub>, V<sub>k+1</sub>)</td><td>배열 1개</td></tr>
+<tr><td>계산</td><td>모든 칸을 <b>옛 값</b>으로 계산하고 한꺼번에 교체</td><td>방금 갱신한 값을 같은 sweep 안에서 바로 사용</td></tr>
+<tr><td>선형대수로 보면</td><td>Jacobi 반복</td><td>Gauss–Seidel 반복</td></tr>
+<tr><td>복도 (오차 &#x3C; 0.001)</td><td>37 sweep</td><td>S0→S3 순서 25 · S3→S0 순서 22</td></tr>
+</tbody></table></div>
+<p>정보는 <b>목표에서 거꾸로</b> 흐른다. 그래서 업데이트 순서를 그 흐름에 맞추면 빨라진다. 다만 첫 sweep 이후에는 랜덤 정책이 왔다 갔다 하는 효과가 남아서 차이가 아주 크지는 않다(25 vs 22).</p>
+<div class="callout warm">이 생각, 즉 "<b>어느 칸을 먼저 갱신할지가 속도를 좌우한다</b>"가 03-5 비동기 DP와 prioritized sweeping의 씨앗이고, 07에서 PER(Prioritized Experience Replay)로 다시 나온다.</div>
+<p>in-place도 수렴한다. 증명은 동기보다 조금 더 손이 간다. 각 칸을 갱신할 때 그 칸의 오차가 "현재 전체 오차의 γ배 이하"가 되고, 이걸 sweep 순서대로 이어 붙이면 sweep 하나가 ∞-노름 오차를 γ배 이하로 줄인다.</p>
+</section>
+
+<section>
+<h2 id="s6"><span class="num">06</span>언제 멈추나</h2>
+<p>실전에서는 ‖V<sub>k+1</sub> − V<sub>k</sub>‖<sub>∞</sub> &#x3C; θ 일 때 멈춘다. 그런데 이건 "정답에 가깝다"가 아니라 "<b>변화가 작다</b>"는 조건이다. contraction으로 둘을 연결할 수 있다.</p>
+<div class="formula">‖V<sub>k+1</sub> − V<sup>π</sup>‖<sub>∞</sub> ≤ <span class="hl-w">γ / (1 − γ)</span> · ‖V<sub>k+1</sub> − V<sub>k</sub>‖<sub>∞</sub>
+<span class="lbl">유도: ‖V<sub>k+1</sub> − V<sup>π</sup>‖ ≤ γ‖V<sub>k</sub> − V<sup>π</sup>‖ ≤ γ(‖V<sub>k</sub> − V<sub>k+1</sub>‖ + ‖V<sub>k+1</sub> − V<sup>π</sup>‖) → 정리</span></div>
+<div class="table-wrap"><table>
+<tbody><tr><th>γ</th><th>계수 γ/(1−γ)</th><th>변화량 0.001일 때 실제 오차 상한</th></tr>
+<tr><td>0.9</td><td>9</td><td>0.009</td></tr>
+<tr><td>0.99</td><td>99</td><td><b>0.099</b></td></tr>
+<tr><td>0.999</td><td>999</td><td><b>0.999</b></td></tr>
+</tbody></table></div>
+<p>γ가 1에 가까우면 <b>변화량이 작아 보여도 아직 멀 수 있다.</b> 02에서 본 "반복 수 ∝ 1/(1−γ)"가 여기서도 똑같이 나타난다. 그림 2의 readout에 이 상한이 같이 표시된다.</p>
+</section>
+
+<section>
+<h2 id="s7"><span class="num">07</span>🤖 로봇에서 보면</h2>
+<div class="robot"><b>🤖 차원의 저주</b>
+<p>로봇의 상태(관절 각도, 속도, 물체 위치…)는 연속이고 고차원이다. 차원마다 칸 100개로만 나눠도 7자유도 팔의 각도+속도(14차원)는 100<sup>14</sup> = 10<sup>28</sup>칸이다. 표를 만드는 것부터 불가능하다.</p>
+<p>그래서 DP가 실제 로봇에 그대로 쓰이는 경우는 드물다. 예외는 <b>LQR</b>(선형 시스템 + 이차 비용)처럼 V가 닫힌 형태(이차식 xᵀPx)로 표현되는 경우다. 그때는 "표 전체를 갱신"하는 대신 "행렬 P를 갱신"하면 되고, 그게 Riccati 재귀다(03-6).</p></div>
+</section>
+
+<section>
+<h2 id="s8"><span class="num">08</span>정리 &#x26; 다음</h2>
+<ul class="checklist">
+<li>DP = 모델을 안다는 가정에서 "평가 → 개선" 루프를 정확히 돌리는 방법 <span class="ref">→ 1장</span></li>
+<li>반복 평가 = V ← T<sup>π</sup>V. 수렴은 02의 contraction이 보장 <span class="ref">→ 3장</span></li>
+<li>V<sub>0</sub> = 0이면 V<sub>k</sub> = k스텝까지만 본 점수. 정보가 sweep마다 한 칸씩 뒤로 번진다 <span class="ref">→ 4장</span></li>
+<li>in-place가 보통 더 빠르고, 갱신 순서를 정보 흐름(목표 → 뒤)에 맞추면 더 빠르다 <span class="ref">→ 5장</span></li>
+<li>멈춤 기준 "변화량 &#x3C; θ"의 실제 오차는 γ/(1−γ)배까지 클 수 있다 <span class="ref">→ 6장</span></li>
+</ul>
+<div class="callout">→ <b>03-2 Policy improvement 정리</b>: 02에서 "랜덤 정책의 Q로 greedy만 해도 최적이 됐다"고 했다. 그게 우연이 아니라 <b>항상 좋거나 같다</b>는 것을 증명한다.</div>
+</section>
+
+<section>
+<h2 id="quiz"><span class="num">?</span>확인 문제</h2>
+<p class="hint">답을 먼저 떠올려 본 뒤 펼쳐보자.</p>
+<details class="quiz">
+<summary><span class="qn">문제 1</span><span class="qt">동기 방식에서 S0가 처음으로 0이 아니게 되는 건 몇 번째 sweep이고, 왜 그런가?</span></summary>
+<div class="ans"><p>4번째. V<sub>0</sub> = 0이면 V<sub>k</sub>는 "k스텝까지만 본 점수"인데, S0에서 G까지는 최소 4스텝(S0→S1→S2→S3→G)이 걸린다. 그림 2에서 동기로 네 번 눌러 확인할 수 있다.</p></div>
+</details>
+<details class="quiz">
+<summary><span class="qn">문제 2</span><span class="qt">"S0에서 ←를 고르면 제자리"를 "S0에서 ←를 고르면 −1을 받고 종료"로 바꾸면 V<sup>π</sup>(S0)는 커지나 작아지나? (랜덤 정책)</span></summary>
+<div class="ans"><p>작아진다. 원래 S0의 ←는 0.9 × V(S0) ≥ 0짜리 행동이었는데 −1짜리가 된다. 이 손해는 backup을 타고 다른 칸에도 번진다. 실제로 풀면 V<sup>π</sup> = (−0.581, −0.180, 0.180, 0.581)로, 원래 (0.275, 0.336, 0.472, 0.712)보다 <b>모든 칸</b>이 내려간다. 랜덤 정책은 절벽 근처에서 비싸다(05 CliffWalking의 예고).</p></div>
+</details>
+<details class="quiz">
+<summary><span class="qn">문제 3</span><span class="qt">V<sub>0</sub> = 0 대신 V<sub>0</sub> = 100에서 시작해도 같은 답이 나오나? 대략 몇 sweep 더 걸리나?</span></summary>
+<div class="ans"><p>같은 답이 나온다(고정점은 유일). 초기 오차가 약 0.47에서 약 99.7로 약 212배 커졌으므로 추가 sweep ≈ ln 212 / ln(1/0.9) ≈ 51. 실제로 동기 방식에서 37 → 70 sweep(33번 더)이다. 상한보다 실제가 빠른 건 γ<sup>k</sup>가 최악의 경우 상한이기 때문이다(종료로 새는 확률이 있으면 실제 수축률은 γ보다 작다).</p></div>
+</details>
+<details class="quiz">
+<summary><span class="qn">문제 4</span><span class="qt">상태 10<sup>6</sup>개, 상태당 다음 상태 평균 5개, γ = 0.99. 직접 풀이와 반복 풀이 중 무엇을 쓰나? 반복이면 대략 몇 sweep?</span></summary>
+<div class="ans"><p>반복. 직접 풀이는 10<sup>18</sup> 연산이고 LU 분해 중 fill-in으로 메모리도 터진다. 반복은 sweep 한 번에 약 5 × 10<sup>6</sup> × |A| 연산이고, 오차를 1000배 줄이려면 ln(1000)/(1 − 0.99) ≈ 690 sweep. 합쳐서 10<sup>9</sup> ~ 10<sup>10</sup> 연산, 몇 초에서 몇 분이다.</p></div>
+</details>
+</section>
+
+<section>
+<h2 id="qa"><span class="num">Q&#x26;A</span>질문 &#x26; 답변</h2>
+<p class="hint">03 공부 중에 나온 질문은 <code>rl_03/qna_log.md</code>에 모은 뒤 섹션이 끝나면 여기로 옮긴다. 아직 없다.</p>
+</section>
+<section>
+<h2 id="refs"><span class="num">📚</span>더 읽을거리</h2>
+<ul class="refs">
+<li>Sutton &#x26; Barto, <i>Reinforcement Learning: An Introduction</i> (2nd), 4.1 Policy Evaluation</li>
+<li>David Silver, UCL RL Lecture 3: Planning by Dynamic Programming</li>
+<li>Bertsekas, <i>Dynamic Programming and Optimal Control</i>, Vol. 1 (Gauss–Seidel 수렴, 최적 제어 연결)</li>
+</ul>
+</section>
+
+<script>
+(function () {
+  const NS = 'http://www.w3.org/2000/svg';
+  function el(parent, tag, attrs, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    parent.appendChild(e);
+    return e;
+  }
+  function clear(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild); }
+  const pathOf = pts => pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const f2 = x => x.toFixed(2), f3 = x => x.toFixed(3);
+
+  // ---------- corridor model ----------
+  function solve(A, b) { // Gaussian elimination with partial pivoting
+    const n = b.length, M = A.map((r, i) => r.concat([b[i]]));
+    for (let c = 0; c < n; c++) {
+      let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      [M[c], M[p]] = [M[p], M[c]];
+      for (let r = 0; r < n; r++) if (r !== c) {
+        const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+      }
+    }
+    return M.map((r, i) => r[n] / r[i]);
+  }
+  function exactV(g, pr) {
+    const A = [], b = [];
+    for (let s = 0; s < 4; s++) {
+      const row = new Array(4).fill(0); row[s] += 1;
+      row[Math.max(s - 1, 0)] -= g * (1 - pr);
+      let r = 0;
+      if (s < 3) row[s + 1] -= g * pr; else r = pr;
+      A.push(row); b.push(r);
+    }
+    return solve(A, b);
+  }
+  // one backup of state s using values V
+  const backup = (V, s, g, pr) => (1 - pr) * g * V[Math.max(s - 1, 0)] + pr * (s === 3 ? 1 : g * V[s + 1]);
+  function sweep(V, mode, g, pr) {
+    if (mode === 'sync') return V.map((_, s) => backup(V, s, g, pr));
+    const W = V.slice(), order = mode === 'fwd' ? [0, 1, 2, 3] : [3, 2, 1, 0];
+    order.forEach(s => { W[s] = backup(W, s, g, pr); });
+    return W;
+  }
+  const errOf = (V, Vt) => Math.max(...V.map((v, i) => Math.abs(v - Vt[i])));
+
+  // ---------- Figure 2: iterative policy evaluation ----------
+  const svg = document.getElementById('peSvg');
+  const gIn = document.getElementById('peG'), pIn = document.getElementById('peP');
+  const gOut = document.getElementById('peGOut'), pOut = document.getElementById('pePOut');
+  const read = document.getElementById('peRead');
+  const COL = { sync: 'var(--s1)', fwd: 'var(--s2)', bwd: 'var(--s3)' };
+  const NAME = { sync: '동기', fwd: 'in-place S0→S3', bwd: 'in-place S3→S0' };
+  let k = 0;
+  const mode = () => document.querySelector('input[name="peMode"]:checked').value;
+
+  function draw() {
+    const g = +gIn.value, pr = +pIn.value, m = mode();
+    gOut.textContent = f2(g); pOut.textContent = f2(pr);
+    const Vt = exactV(g, pr);
+    let V = [0, 0, 0, 0], prev = V;
+    for (let i = 0; i < k; i++) { prev = V; V = sweep(V, m, g, pr); }
+    clear(svg);
+
+    // left: corridor bars
+    const X = [55, 135, 215, 295], G = 370, Yb = 220, H = 170;
+    el(svg, 'line', { x1: 15, y1: Yb, x2: 405, y2: Yb, class: 'axis' });
+    for (let s = 0; s < 4; s++) {
+      const h = H * Math.max(V[s], 0), ht = H * Vt[s];
+      const changed = k > 0 && Math.abs(V[s] - prev[s]) > 1e-12;
+      el(svg, 'rect', { x: X[s] - 28, y: Yb - h, width: 56, height: h, fill: COL[m], 'fill-opacity': 0.75, rx: 3 });
+      el(svg, 'rect', { x: X[s] - 32, y: Yb - ht, width: 64, height: ht, fill: 'none', stroke: 'var(--muted)', 'stroke-dasharray': '5 4', 'stroke-width': 1.2, rx: 3 });
+      if (changed) el(svg, 'rect', { x: X[s] - 36, y: Yb - Math.max(h, ht) - 26, width: 72, height: Math.max(h, ht) + 26, fill: 'none', stroke: 'var(--warm)', 'stroke-width': 2, rx: 6 });
+      el(svg, 'text', { x: X[s], y: Yb - Math.max(h, ht) - 8, 'text-anchor': 'middle', class: 'mono small bold' }, f3(V[s]));
+      el(svg, 'text', { x: X[s], y: Yb + 20, 'text-anchor': 'middle', class: 'bold' }, 'S' + s);
+      el(svg, 'text', { x: X[s], y: Yb + 38, 'text-anchor': 'middle', class: 'mono small mut' }, '정답 ' + f3(Vt[s]));
+    }
+    el(svg, 'rect', { x: G - 25, y: Yb - H, width: 50, height: H, rx: 6, class: 's-green' });
+    el(svg, 'text', { x: G, y: Yb - H / 2, 'text-anchor': 'middle', class: 'bold' }, 'G');
+    el(svg, 'text', { x: G, y: Yb - H / 2 + 18, 'text-anchor': 'middle', class: 'small' }, '+1');
+    el(svg, 'text', { x: 15, y: 18, class: 'small bold' }, 'k = ' + k + ' sweep · ' + NAME[m]);
+    if (m !== 'sync') {
+      const order = m === 'fwd' ? 'S0 → S1 → S2 → S3' : 'S3 → S2 → S1 → S0';
+      el(svg, 'text', { x: 15, y: 36, class: 'mut small' }, '갱신 순서: ' + order);
+    } else {
+      el(svg, 'text', { x: 15, y: 36, class: 'mut small' }, '모든 칸을 옛 값으로 계산 후 동시에 교체');
+    }
+
+    // right: error vs sweeps (log)
+    const X0 = 470, X1 = 705, Y0 = 30, Y1 = 230, K = 60, LO = -4, HI = 0;
+    const xOf = t => X0 + (X1 - X0) * t / K;
+    const yOf = e => { const l = Math.min(Math.max(Math.log10(Math.max(e, 1e-12)), LO), HI); return Y1 - (Y1 - Y0) * (l - LO) / (HI - LO); };
+    el(svg, 'line', { x1: X0, y1: Y1, x2: X1, y2: Y1, class: 'axis' });
+    el(svg, 'line', { x1: X0, y1: Y0, x2: X0, y2: Y1, class: 'axis' });
+    for (let l = LO; l <= HI; l++) {
+      el(svg, 'line', { x1: X0, y1: yOf(Math.pow(10, l)), x2: X1, y2: yOf(Math.pow(10, l)), class: 'grid' });
+      el(svg, 'text', { x: X0 - 6, y: yOf(Math.pow(10, l)) + 4, 'text-anchor': 'end', class: 'mut small mono' }, '1e' + l);
+    }
+    [0, 20, 40, 60].forEach(t => el(svg, 'text', { x: xOf(t), y: Y1 + 16, 'text-anchor': 'middle', class: 'mut small mono' }, t));
+    el(svg, 'text', { x: X1, y: Y1 + 32, 'text-anchor': 'end', class: 'mut small' }, 'sweep k →');
+    el(svg, 'text', { x: X0 + 4, y: Y0 - 10, class: 'mut small' }, '정답과의 최대 오차');
+    const e0 = errOf([0, 0, 0, 0], Vt);
+    const bound = []; for (let t = 0; t <= K; t++) bound.push([xOf(t), yOf(e0 * Math.pow(g, t))]);
+    el(svg, 'path', { d: pathOf(bound), fill: 'none', stroke: 'var(--muted)', 'stroke-dasharray': '5 4', 'stroke-width': 1.5 });
+    ['sync', 'fwd', 'bwd'].forEach(md => {
+      let W = [0, 0, 0, 0]; const pts = [[xOf(0), yOf(errOf(W, Vt))]];
+      for (let t = 1; t <= K; t++) { W = sweep(W, md, g, pr); pts.push([xOf(t), yOf(errOf(W, Vt))]); }
+      el(svg, 'path', { d: pathOf(pts), fill: 'none', stroke: COL[md], 'stroke-width': md === m ? 2.5 : 1.5, 'stroke-opacity': md === m ? 1 : 0.55 });
+    });
+    if (k <= K) el(svg, 'circle', { cx: xOf(k), cy: yOf(errOf(V, Vt)), r: 5, fill: COL[m], stroke: 'var(--surface)', 'stroke-width': 2 });
+
+    // readout
+    const err = errOf(V, Vt), delta = k > 0 ? errOf(V, prev) : NaN;
+    let txt = 'V_k = (' + V.map(f3).join(', ') + ') · 최대 오차 ' + err.toExponential(1);
+    if (k > 0) txt += ' · 변화량 ' + delta.toExponential(1) + ' · 상한 γ/(1−γ)×변화량 = ' + (g / (1 - g) * delta).toExponential(1);
+    read.textContent = txt;
+  }
+
+  document.getElementById('peStep').addEventListener('click', () => { k += 1; draw(); });
+  document.getElementById('peStep10').addEventListener('click', () => { k += 10; draw(); });
+  document.getElementById('peReset').addEventListener('click', () => { k = 0; draw(); });
+  document.querySelectorAll('input[name="peMode"]').forEach(r => r.addEventListener('change', () => { k = 0; draw(); }));
+  gIn.addEventListener('input', () => { k = 0; draw(); });
+  pIn.addEventListener('input', () => { k = 0; draw(); });
+  draw();
+})();
+</script>
+</div>
+<div class="notes-editor" hidden data-path="content/study/03-dynamic-programming/index.ko.md" data-notes data-pagefind-ignore data-astro-cid-krmc5xkp><button type="button" class="ne-open" data-astro-cid-krmc5xkp>내 생각 쓰기</button><form class="ne-form" hidden data-astro-cid-krmc5xkp><textarea rows="8" aria-label="내 생각 (markdown)" placeholder="markdown 으로 쓰기" data-astro-cid-krmc5xkp></textarea><div class="ne-actions" data-astro-cid-krmc5xkp><button type="submit" data-astro-cid-krmc5xkp>저장</button><button type="button" class="ne-delete" data-astro-cid-krmc5xkp>지우기</button><button type="button" class="ne-cancel" data-astro-cid-krmc5xkp>취소</button><span class="ne-status" role="status" data-astro-cid-krmc5xkp></span></div></form></div><div class="post-admin" hidden data-dir="content/study/03-dynamic-programming" data-lang="ko" data-incoming="[]" data-relations="[{&quot;from&quot;:&quot;content/study/03-dynamic-programming&quot;,&quot;target&quot;:&quot;02-mdp-bellman-equation&quot;,&quot;label&quot;:&quot;확장&quot;,&quot;title&quot;:&quot;02. MDP &amp; Bellman 방정식&quot;}]" data-pagefind-ignore data-astro-cid-krmc5xkp></div></div><nav class="toc" aria-labelledby="toc-h" data-pagefind-ignore data-astro-cid-krmc5xkp><h2 id="toc-h" data-astro-cid-krmc5xkp>목차</h2><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#s1" data-astro-cid-krmc5xkp>01 큰 그림: DP가 하는 일</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s2" data-astro-cid-krmc5xkp>02 왜 또 반복으로 푸나</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s3" data-astro-cid-krmc5xkp>03 반복 policy evaluation</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s4" data-astro-cid-krmc5xkp>04 복도에서 직접 돌려 보기</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s5" data-astro-cid-krmc5xkp>05 동기 vs in-place</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s6" data-astro-cid-krmc5xkp>06 언제 멈추나</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s7" data-astro-cid-krmc5xkp>07 🤖 로봇에서 보면</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s8" data-astro-cid-krmc5xkp>08 정리 &amp;#x26; 다음</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#quiz" data-astro-cid-krmc5xkp>? 확인 문제</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#qa" data-astro-cid-krmc5xkp>Q&amp;#x26;A 질문 &amp;#x26; 답변</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#refs" data-astro-cid-krmc5xkp>📚 더 읽을거리</a></li></ol></nav></div></article><aside class="after wrap" data-pagefind-ignore data-astro-cid-krmc5xkp><section aria-labelledby="links-h" data-astro-cid-krmc5xkp><h2 id="links-h" data-astro-cid-krmc5xkp>연결된 글</h2><ul class="links" data-astro-cid-krmc5xkp><li data-type="study" data-astro-cid-krmc5xkp><span class="rel" data-astro-cid-krmc5xkp>확장</span><a href="/ko/study/02-mdp-bellman-equation/" data-astro-cid-krmc5xkp>02. MDP &amp; Bellman 방정식</a></li></ul></section><section aria-labelledby="related-h" data-astro-cid-krmc5xkp><h2 id="related-h" data-astro-cid-krmc5xkp>같은 태그의 글</h2><article class="row" data-type="study" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>공부</span><time datetime="2026-10-30" data-astro-cid-gc2g3jd6>2026년 10월 30일</time></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/study/01-rl-problem-setup-multi-armed/" data-astro-cid-gc2g3jd6>01. RL 문제 설정 &amp; Multi-armed Bandit</a></h3><p class="summary" data-astro-cid-gc2g3jd6>강화학습의 상호작용 루프와 지도학습과의 차이를 정리하고, multi-armed bandit에서 탐험/활용 문제를 가치 추정, regret, UCB, Thompson sampling으로 다룬다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/machine-learning/" title="domain/machine-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>머신러닝</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/task/benchmarking/" title="task/benchmarking" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>벤치마크·성능 측정</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-04" data-astro-cid-gc2g3jd6>2026년 12월 4일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/robopser-reliable-and-diverse-robotic-pen-spinning/" data-astro-cid-gc2g3jd6>RoboPSer: Reliable and Diverse Robotic Pen Spinning via Guided Model-to-Policy Refinement</a></h3><p class="summary" data-astro-cid-gc2g3jd6>직접 전이 시 성공률 0%인 펜 돌리기 10종을, 사람 안내 + CMA-ES 실물 보정으로 첫 성공을 만들고, 그 궤적으로 MuJoCo Warp 에 접촉별 신경 보정기를 학습해 시뮬에서 재학습한 뒤, 학습된 잠재 공간의 청크 잔차를 실물 RL 로 학습하는 3단계로 평균 98% 까지 끌어올린다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>시뮬레이션-실제 전이</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/simulation/physics-simulation/" title="method/simulation/physics-simulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>시뮬레이션</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>물리 시뮬레이션</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-02" data-astro-cid-gc2g3jd6>2026년 12월 2일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/demobot-efficient-learning-of-bimanual-manipulation/" data-astro-cid-gc2g3jd6>DemoBot: Efficient Learning of Bimanual Manipulation with Dexterous Hands From Third-Person Human Videos</a></h3><p class="summary" data-astro-cid-gc2g3jd6>RGB-D 사람 시연 영상 하나에서 손·물체 궤적을 뽑아 기준 동작으로 쓰고, 그 위에서 잔차 RL 로 접촉을 보정해 양팔 다지 손의 긴 조립 작업을 배운다. 키프레임 구간 분할, 직전 단계 성공 상태에서 재시작, 단계별 보상 커리큘럼으로 긴 작업을 풀고, 실물 단일 팔에서 18/20 성공한다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/imitation-learning/" title="method/imitation-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>모방학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>시뮬레이션-실제 전이</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-02" data-astro-cid-gc2g3jd6>2026년 12월 2일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/lodestar-long-horizon-dexterity-via-synthetic-data/" data-astro-cid-gc2g3jd6>LodeStar: Long-horizon Dexterity via Synthetic Data Augmentation from Human Demonstrations</a></h3><p class="summary" data-astro-cid-gc2g3jd6>시연 15개를 VLM 판별 함수로 스킬과 이동 구간으로 자동 분할하고, 스킬마다 시뮬레이션에서 BC 기본 정책 + 잔차 RL 로 합성 시연을 만들어 실제 데이터와 공동 학습한다. 스킬 사이는 모션 플래닝 이동 궤적으로 학습한 Skill Routing Transformer 가 이어, 피펫 액체 옮기기 등 세 실물 작업에서 기준선의 약 2배(평균 48.3%) 성공률을 낸다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/imitation-learning/" title="method/imitation-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>모방학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>시뮬레이션-실제 전이</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li></ul></div></article></section></aside></main><footer class="wrap" data-astro-cid-hkbrpulz><p class="site-footer" data-astro-cid-hkbrpulz>Tech Blog</p></footer><dialog class="search" aria-label="글 검색" data-unavailable="검색 색인은 사이트를 빌드할 때 만들어집니다. npm run build 후 npm run preview 에서 확인하세요." data-astro-cid-ac66eqjo><div class="search-head" data-astro-cid-ac66eqjo><h2 data-astro-cid-ac66eqjo>글 검색</h2><button type="button" class="close" data-search-close data-astro-cid-ac66eqjo>닫기</button></div><div id="pagefind" class="search-body" data-astro-cid-ac66eqjo></div></dialog><script type="module">var e=document.querySelector(`dialog.search`),t=e.querySelector(`#pagefind`),n=!1;async function r(){if(!n){n=!0;try{let e=document.createElement(`link`);e.rel=`stylesheet`,e.href=`/pagefind/pagefind-ui.css`,document.head.append(e),await new Promise((e,t)=>{let n=document.createElement(`script`);n.src=`/pagefind/pagefind-ui.js`,n.onload=()=>e(),n.onerror=()=>t(Error(`pagefind missing`)),document.head.append(n)}),new PagefindUI({element:t,showSubResults:!0,showImages:!1,autofocus:!0})}catch{t.textContent=e.dataset.unavailable??``}}}function i(){e.showModal(),r(),t.querySelector(`input`)?.focus()}document.querySelectorAll(`[data-search-open]`).forEach(e=>e.addEventListener(`click`,i)),e.querySelector(`[data-search-close]`).addEventListener(`click`,()=>e.close()),e.addEventListener(`click`,t=>{t.target===e&&e.close()}),document.addEventListener(`keydown`,t=>{let n=t.target.tagName;e.open||n===`INPUT`||n===`TEXTAREA`||(t.key===`/`||(t.metaKey||t.ctrlKey)&&t.key.toLowerCase()===`k`)&&(t.preventDefault(),i())});</script></body></html><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_0_lang.C9cTWiA5.js"></script><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_1_lang.BhCYdHk-.js"></script>
