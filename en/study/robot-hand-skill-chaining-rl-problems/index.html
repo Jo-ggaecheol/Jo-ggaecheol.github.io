@@ -1,0 +1,368 @@
+<!DOCTYPE html><html lang="en" data-astro-cid-hkbrpulz><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Problems and Solutions in Skill-Chaining RL for Robot Hands | Tech Blog</title><meta name="description" content="Three problems in chaining robot-hand skills with RL (several policies sharing one hand, recovering from failures, and domino retraining when an upstream skill changes) and how to address them, drawing on the pipette task and papers such as RecoveryChaining, Sequential Dexterity, T-STAR, ManipGen, MESSI and MAPPO. The key idea is a contract between skills that includes hand shape."><meta property="og:title" content="Problems and Solutions in Skill-Chaining RL for Robot Hands"><meta property="og:description" content="Three problems in chaining robot-hand skills with RL (several policies sharing one hand, recovering from failures, and domino retraining when an upstream skill changes) and how to address them, drawing on the pipette task and papers such as RecoveryChaining, Sequential Dexterity, T-STAR, ManipGen, MESSI and MAPPO. The key idea is a contract between skills that includes hand shape."><meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e131b" media="(prefers-color-scheme: dark)"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" hreflang="ko" href="/ko/study/robot-hand-skill-chaining-rl-problems/"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"><script>
+      // 깜빡임 방지: 렌더 전에 테마 결정 (저장값 > 시스템 설정)
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {}
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.BJamWqg3.css"><style>.tagpath[data-astro-cid-jjfiepte]{font-size:var(--step--1);color:var(--ink-3);flex-wrap:wrap;align-items:baseline;gap:0 .3em;line-height:1.6;text-decoration:none;display:inline-flex}.leaf[data-astro-cid-jjfiepte]{color:var(--ink-2);font-weight:500}.sep[data-astro-cid-jjfiepte]{opacity:.55}.tagpath[data-astro-cid-jjfiepte]:hover .leaf[data-astro-cid-jjfiepte]{color:var(--ink);text-underline-offset:.2em;text-decoration:underline}.row[data-astro-cid-gc2g3jd6]{border-top:1px solid var(--rule);grid-template-columns:8.5rem 1fr;gap:.25rem 1.5rem;padding-block:1.6rem;display:grid}.meta[data-astro-cid-gc2g3jd6]{font-size:var(--step--1);color:var(--ink-3);font-variant-numeric:tabular-nums;flex-direction:column;gap:.15rem;padding-top:.3rem;display:flex}.type[data-astro-cid-gc2g3jd6]{color:var(--type);align-items:center;gap:.45rem;font-weight:600;display:inline-flex}.type[data-astro-cid-gc2g3jd6]:before{content:"";background:var(--type);border-radius:2px;width:.5rem;height:.5rem}.pending[data-astro-cid-gc2g3jd6]{color:var(--ink-3);align-self:flex-start;font-size:.75rem}.draft[data-astro-cid-gc2g3jd6]{border:1px dashed var(--rule-strong);border-radius:4px;align-self:flex-start;margin-top:.3rem;padding:0 .4rem;font-size:.75rem}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-2);margin:0;font-weight:600;line-height:1.35}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]{background-image:linear-gradient(var(--type), var(--type));background-position:0 100%;background-repeat:no-repeat;background-size:0 2px;text-decoration:none;transition:background-size .2s}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:hover,.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:focus-visible{background-size:100% 2px}.summary[data-astro-cid-gc2g3jd6]{max-width:62ch;color:var(--ink-2);margin:.45rem 0 0}.tags[data-astro-cid-gc2g3jd6]{flex-wrap:wrap;gap:.1rem 1.1rem;margin:.6rem 0 0;padding:0;list-style:none;display:flex}@media (width<=640px){.row[data-astro-cid-gc2g3jd6]{grid-template-columns:1fr;padding-block:1.25rem}.meta[data-astro-cid-gc2g3jd6]{flex-flow:wrap;gap:.75rem;padding-top:0}.draft[data-astro-cid-gc2g3jd6]{margin-top:0}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-1)}}
+</style><link rel="stylesheet" href="/_astro/_slug_.y0bcMRw3.css"></head><body data-astro-cid-hkbrpulz><a class="skip" href="#main" data-astro-cid-hkbrpulz>Skip to content</a><header class="site-header wrap" data-astro-cid-nen7h5rs><a class="wordmark" href="/en/" translate="no" data-astro-cid-nen7h5rs>Tech Blog</a><nav class="nav" aria-label="Main" data-astro-cid-nen7h5rs><ul data-astro-cid-nen7h5rs><li data-type="paper" data-astro-cid-nen7h5rs><a href="/en/papers/" data-astro-cid-nen7h5rs>Papers</a></li><li data-type="study" data-astro-cid-nen7h5rs><a href="/en/study/" aria-current="page" data-astro-cid-nen7h5rs>Study</a></li><li data-type="dev" data-astro-cid-nen7h5rs><a href="/en/dev/" data-astro-cid-nen7h5rs>Dev</a></li><li data-type="clip" data-astro-cid-nen7h5rs><a href="/en/clips/" data-astro-cid-nen7h5rs>Clips</a></li><li data-astro-cid-nen7h5rs><a href="/en/graph/" data-astro-cid-nen7h5rs>Graph</a></li><li data-astro-cid-nen7h5rs><a href="/en/tags/" data-astro-cid-nen7h5rs>Tags</a></li></ul></nav><div class="tools" data-astro-cid-nen7h5rs><button class="icon-btn" type="button" data-search-open aria-label="Search" aria-keyshortcuts="/" data-astro-cid-nen7h5rs><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg></button><a class="lang" href="/ko/study/robot-hand-skill-chaining-rl-problems/" hreflang="ko" aria-label="Read in Korean" data-astro-cid-nen7h5rs>한국어</a><button class="icon-btn" type="button" data-theme-toggle data-label-light="Switch to light mode" data-label-dark="Switch to dark mode" aria-label="Switch to dark mode" data-astro-cid-nen7h5rs><svg class="sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg><svg class="moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" data-astro-cid-nen7h5rs></path></svg></button></div></header><script type="module">var e=document.querySelector(`[data-theme-toggle]`),t=document.documentElement,n=()=>{let n=t.dataset.theme===`dark`;document.querySelectorAll(`meta[name="theme-color"]`).forEach(e=>{e.setAttribute(`content`,n?`#0e131b`:`#f4f6f9`),e.removeAttribute(`media`)}),e.setAttribute(`aria-label`,(n?e.dataset.labelLight:e.dataset.labelDark)??``),e.setAttribute(`aria-pressed`,String(n))};n(),e.addEventListener(`click`,()=>{t.dataset.theme=t.dataset.theme===`dark`?`light`:`dark`;try{localStorage.setItem(`theme`,t.dataset.theme)}catch{}n()});</script><main id="main" data-astro-cid-hkbrpulz><article class="post wrap" data-type="study" data-pagefind-body data-astro-cid-krmc5xkp><header class="head" data-astro-cid-krmc5xkp><div class="meta" data-astro-cid-krmc5xkp><a class="type" href="/en/study/" data-pagefind-ignore data-astro-cid-krmc5xkp>Study</a><time datetime="2026-12-09" data-astro-cid-krmc5xkp>Dec 9, 2026</time></div><h1 data-astro-cid-krmc5xkp>Problems and Solutions in Skill-Chaining RL for Robot Hands</h1><p class="summary" data-astro-cid-krmc5xkp>Three problems in chaining robot-hand skills with RL (several policies sharing one hand, recovering from failures, and domino retraining when an upstream skill changes) and how to address them, drawing on the pipette task and papers such as RecoveryChaining, Sequential Dexterity, T-STAR, ManipGen, MESSI and MAPPO. The key idea is a contract between skills that includes hand shape.</p><ul class="tags" data-pagefind-ignore data-astro-cid-krmc5xkp><li data-astro-cid-krmc5xkp><a class="tagpath" href="/en/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Method</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Reinforcement Learning</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/en/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Field</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Manipulation</span></a></li></ul><div class="tags-editor" hidden data-dir="content/study/robot-hand-skill-chaining-rl-problems" data-pagefind-ignore data-astro-cid-krmc5xkp></div></header><div class="columns" data-astro-cid-krmc5xkp><div class="prose" data-astro-cid-krmc5xkp><p class="note" data-astro-cid-krmc5xkp>Machine-translated from the Korean original.</p><details class="toc-inline" data-pagefind-ignore data-astro-cid-krmc5xkp><summary data-astro-cid-krmc5xkp>Contents</summary><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#s0" data-astro-cid-krmc5xkp>00 The three problems at a glance</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s1" data-astro-cid-krmc5xkp>01 Several policies sharing one hand</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-1" data-astro-cid-krmc5xkp>Why it is hard</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-2" data-astro-cid-krmc5xkp>Four options</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s2" data-astro-cid-krmc5xkp>02 Recovery skills for failures</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-3" data-astro-cid-krmc5xkp>A recovery recipe for the pipette (proposal)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s3" data-astro-cid-krmc5xkp>03 Stopping domino retraining: contracts between skills</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-4" data-astro-cid-krmc5xkp>Five steps to a contract (proposal)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s4" data-astro-cid-krmc5xkp>04 Applying it to the pipette chain</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s5" data-astro-cid-krmc5xkp>05 Summary</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#refs" data-astro-cid-krmc5xkp>📚 References</a></li></ol></details><style>
+.rawhtml { --fg: var(--ink); --text: var(--ink); --muted: var(--ink-3); --line: var(--rule); --border: var(--rule) }
+.rawhtml :is(h2, h3) > span:first-child:not(:only-child) { margin-right: 0.5em }
+.rawhtml { --acc: #2f6bd8; --acc-soft: #e2ebfb; --warm: #c9701c; --warm-soft: #fbecd9; --green: #23875a; --green-soft: #dcf1e6; --red: #c24141; --red-soft: #f9e0e0; --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100 }
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) .rawhtml { --acc: #6d9cf0; --acc-soft: #1f2d48; --warm: #e7a15a; --warm-soft: #3a2b1a; --green: #5cc493; --green-soft: #183527; --red: #e57777; --red-soft: #3d1f22; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500 }
+}
+:root[data-theme="dark"] .rawhtml { --acc: #6d9cf0; --acc-soft: #1f2d48; --warm: #e7a15a; --warm-soft: #3a2b1a; --green: #5cc493; --green-soft: #183527; --red: #e57777; --red-soft: #3d1f22; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500 }
+.rawhtml h2 .num { font-family: var(--font-mono); font-size: .95rem; color: var(--acc); background: var(--acc-soft); border-radius: 6px; padding: 2px 8px }
+.rawhtml .lead { color: var(--muted); margin: 0 }
+.rawhtml .meta { color: var(--muted); font-size: .9rem; margin-top: 12px }
+.rawhtml nav.toc { margin: 32px 0 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px }
+.rawhtml nav.toc ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 16px }
+.rawhtml nav.toc a { text-decoration: none; color: var(--fg); font-size: .95rem }
+.rawhtml nav.toc a:hover { color: var(--acc) }
+.rawhtml nav.toc .n { font-family: var(--font-mono); color: var(--muted); margin-right: 8px; font-size: .85rem }
+.rawhtml figure { position: relative; margin: 24px 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px }
+.rawhtml figure svg { display: block; width: 100%; height: auto }
+.rawhtml figcaption { color: var(--muted); font-size: .88rem; margin-top: 12px }
+.rawhtml figcaption b { color: var(--fg) }
+.rawhtml td.num, .rawhtml th.num { text-align: right; font-family: var(--font-mono); font-size: .86rem }
+.rawhtml .table-wrap { overflow-x: auto }
+.rawhtml pre .c { color: var(--muted) }
+.rawhtml .callout { border-left: 4px solid var(--acc); background: var(--acc-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0 }
+.rawhtml .callout.warm { border-color: var(--warm); background: var(--warm-soft) }
+.rawhtml .callout.green { border-color: var(--green); background: var(--green-soft) }
+.rawhtml .robot { border: 1px dashed var(--line); border-radius: 10px; padding: 12px 16px; margin: 16px 0; background: var(--surface) }
+.rawhtml .robot > b:first-child { color: var(--green) }
+.rawhtml .formula { font-family: var(--font-mono); font-size: 1.02rem; text-align: center; padding: 16px 8px; margin: 16px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; white-space: nowrap; line-height: 1.9 }
+.rawhtml .formula .lbl { display: block; font-family: var(--font-sans); font-size: .82rem; color: var(--muted) }
+.rawhtml .hl-a { color: var(--acc); font-weight: 600 }
+.rawhtml .hl-w { color: var(--warm); font-weight: 600 }
+.rawhtml svg text { font-family: var(--font-sans); font-size: 13px; fill: var(--fg) }
+.rawhtml svg .mut { fill: var(--muted); font-size: 12px }
+.rawhtml svg .small { font-size: 11px }
+.rawhtml svg .bold { font-weight: 700 }
+.rawhtml svg .mono { font-family: var(--font-mono) }
+.rawhtml .s-box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5 }
+.rawhtml .s-acc { fill: var(--acc-soft); stroke: var(--acc); stroke-width: 1.5 }
+.rawhtml .s-warm { fill: var(--warm-soft); stroke: var(--warm); stroke-width: 1.5 }
+.rawhtml .s-green { fill: var(--green-soft); stroke: var(--green); stroke-width: 1.5 }
+.rawhtml .s-red { fill: var(--red-soft); stroke: var(--red); stroke-width: 1.5 }
+.rawhtml .s-frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 5 4 }
+.rawhtml .s-line { fill: none; stroke: var(--muted); stroke-width: 1.5 }
+.rawhtml .s-accline { fill: none; stroke: var(--acc); stroke-width: 2 }
+.rawhtml .s-warmline { fill: none; stroke: var(--warm); stroke-width: 2 }
+.rawhtml .s-ahead { fill: var(--muted) }
+.rawhtml .s-ahead-acc { fill: var(--acc) }
+.rawhtml .s-ahead-warm { fill: var(--warm) }
+.rawhtml .grid { stroke: var(--line); stroke-width: 1 }
+.rawhtml .axis { stroke: var(--muted); stroke-width: 1 }
+.rawhtml .control { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: .92rem }
+.rawhtml .control input[type="range"] { flex: 1; min-width: 140px; accent-color: var(--acc) }
+.rawhtml .control output { font-family: var(--font-mono); min-width: 3em }
+.rawhtml .control label { display: inline-flex; align-items: center; gap: 6px }
+.rawhtml .btn { font: inherit; font-size: .86rem; padding: 5px 12px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: var(--bg); color: var(--fg) }
+.rawhtml .btn:hover { border-color: var(--acc) }
+.rawhtml .btn.on { border-color: var(--acc); background: var(--acc-soft) }
+.rawhtml .readout { font-family: var(--font-mono); font-size: .82rem; color: var(--muted); margin-top: 8px; overflow-x: auto; white-space: nowrap }
+.rawhtml .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .86rem; margin: 0 0 8px }
+.rawhtml .legend span { display: inline-flex; align-items: center; gap: 6px }
+.rawhtml .legend i { width: 18px; height: 3px; border-radius: 2px; display: inline-block }
+.rawhtml .tip { position: absolute; pointer-events: none; display: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: .8rem; line-height: 1.5; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; z-index: 2 }
+.rawhtml .tip b { font-family: var(--font-mono); font-weight: 600 }
+.rawhtml .qa-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
+.rawhtml .qa-tools button { font: inherit; font-size: .88rem; padding: 6px 12px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg) }
+.rawhtml details.qa, .rawhtml details.quiz { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin: 12px 0; padding: 0 }
+.rawhtml details.qa summary, .rawhtml details.quiz summary { cursor: pointer; padding: 16px 20px; list-style: none; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: baseline }
+.rawhtml details.qa summary::-webkit-details-marker, .rawhtml details.quiz summary::-webkit-details-marker { display: none }
+.rawhtml details .qn { font-family: var(--font-mono); font-weight: 600; color: var(--warm); background: var(--warm-soft); border-radius: 6px; padding: 1px 8px; font-size: .9rem }
+.rawhtml details.quiz .qn { color: var(--acc); background: var(--acc-soft) }
+.rawhtml details .qt { font-weight: 500 }
+.rawhtml details .stage { display: block; color: var(--muted); font-size: .8rem; font-weight: 400 }
+.rawhtml details .ans { padding: 0 20px 16px 20px; border-top: 1px solid var(--line) }
+.rawhtml details .ans ul { padding-left: 20px }
+.rawhtml .hint { font-size: .85rem; color: var(--muted) }
+.rawhtml .checklist { list-style: none; padding: 0 }
+.rawhtml .checklist li { padding: 10px 14px 10px 40px; position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 8px 0 }
+.rawhtml .checklist li::before { content: "✓"; position: absolute; left: 14px; top: 10px; color: var(--green); font-weight: 700 }
+.rawhtml .checklist .ref { color: var(--muted); font-size: .85rem }
+.rawhtml .refs li { margin: 4px 0 }
+@media (max-width: 560px) {
+.rawhtml figure { padding: 12px }
+}
+</style>
+<div class="rawhtml">
+<svg aria-hidden="true" height="0" style="position:absolute" width="0">
+<defs>
+<marker id="ah" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead" d="M0,0 L10,5 L0,10 z"></path></marker>
+<marker id="ah-acc" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead-acc" d="M0,0 L10,5 L0,10 z"></path></marker>
+<marker id="ah-warm" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead-warm" d="M0,0 L10,5 L0,10 z"></path></marker>
+</defs>
+</svg>
+
+
+
+
+<section>
+<h2 id="s0"><span class="num">00</span>The three problems at a glance</h2>
+<p>The pipette task was split into <b>π1 (lift and regrasp in hand) → π3 (hold with three fingers) ∥ π2 (press with thumb and index)</b>. The first chain reached about 64 %. After retraining π1, π1 alone reached 86.7 % but the chain dropped to 0 %. Three problems surfaced along the way.</p>
+<figure>
+<svg aria-label="Three problems marked on the skill chain: concurrent policies, failure recovery, domino retraining" role="img" viewBox="0 0 760 280">
+<rect class="s-box" height="70" rx="10" width="170" x="20" y="96"></rect>
+<text class="bold" text-anchor="middle" x="105" y="126">π1 regrasp</text>
+<text class="mut small" text-anchor="middle" x="105" y="148">whole hand</text>
+<rect class="s-frame" height="122" rx="12" width="210" x="290" y="70"></rect>
+<rect class="s-acc" height="42" rx="8" width="178" x="306" y="86"></rect>
+<text class="bold" text-anchor="middle" x="395" y="112">π2 press (thumb, index)</text>
+<rect class="s-green" height="42" rx="8" width="178" x="306" y="136"></rect>
+<text class="bold" text-anchor="middle" x="395" y="162">π3 hold (3 fingers)</text>
+<rect class="s-box" height="70" rx="10" width="140" x="600" y="96"></rect>
+<text class="bold" text-anchor="middle" x="670" y="126">Button click</text>
+<text class="mut small" text-anchor="middle" x="670" y="148">success</text>
+<path class="s-line" d="M192 131 H286" marker-end="url(#ah)"></path>
+<path class="s-line" d="M502 131 H596" marker-end="url(#ah)"></path>
+<circle class="s-acc" cx="395" cy="40" r="15"></circle>
+<text class="bold" style="fill:var(--acc)" text-anchor="middle" x="395" y="45">1</text>
+<text class="small" x="420" y="45">two policies on one hand at once</text>
+<path class="s-warmline" d="M395 194 C395 250, 105 250, 105 170" marker-end="url(#ah-warm)" stroke-dasharray="6 4"></path>
+<circle class="s-warm" cx="250" cy="236" r="15"></circle>
+<text class="bold" style="fill:var(--warm)" text-anchor="middle" x="250" y="241">2</text>
+<text class="small" x="275" y="262">where to go back after a failure</text>
+<circle class="s-red" cx="239" cy="96" r="15"></circle>
+<text class="bold" style="fill:var(--red)" text-anchor="middle" x="239" y="101">3</text>
+<text class="small" x="130" y="40">when π1 changes,</text>
+<text class="small" x="130" y="58">everything after it is retrained</text>
+</svg>
+<figcaption><b>Figure 1.</b> The pipette chain and the three problems. ① π2 and π3 move one hand at the same time. ② There is no recovery path after a mid-chain failure. ③ The handover point (π1 → π3 ∥ π2) is tied directly to the implementation, so changing π1 means retraining everything after it.</figcaption>
+</figure>
+<div class="callout">All three come down to one question: <b>how to define the boundary (interface) between skills</b>. Problem 1 is a boundary along the finger axis; problems 2 and 3 are boundaries along the time axis.</div>
+</section>
+
+<section>
+<h2 id="s1"><span class="num">01</span>Several policies sharing one hand</h2>
+<h3 id="sec-1">Why it is hard</h3>
+<ul>
+<li><b>The fingers are coupled through the object.</b> The force the thumb and index press with acts on the pipette together with the force the three fingers hold with. One side's action immediately changes the other's outcome.</li>
+<li><b>Non-stationarity.</b> When two policies learn together, each becomes a constantly changing environment for the other.</li>
+<li><b>Credit assignment.</b> When the pipette drops, a shared reward cannot tell whose fault it was.</li>
+</ul>
+<p>On the bimanual dexterity benchmark Bi-DexHands, splitting the hands into several agents with MARL (MAPPO, HAPPO) was generally not better than a single PPO policy.</p>
+<h3 id="sec-2">Four options</h3>
+<figure>
+<svg aria-label="Four ways to split one hand: concurrent learning, split output heads, leader and follower, centralized critic" role="img" viewBox="0 0 760 330">
+<rect class="s-red" height="150" rx="12" style="fill-opacity:.35" width="365" x="10" y="10"></rect>
+<text class="bold" x="24" y="34">A. Separate, learned together</text>
+<text class="small" style="fill:var(--red)" text-anchor="end" x="360" y="34">avoid</text>
+<rect class="s-box" height="40" rx="8" width="120" x="40" y="56"></rect><text text-anchor="middle" x="100" y="81">π1 (thumb, index)</text>
+<rect class="s-box" height="40" rx="8" width="120" x="215" y="56"></rect><text text-anchor="middle" x="275" y="81">π2 (others)</text>
+<path class="s-line" d="M100 98 V122" marker-end="url(#ah)"></path><path class="s-line" d="M275 98 V122" marker-end="url(#ah)"></path>
+<rect class="s-box" height="26" rx="6" width="295" x="40" y="124"></rect><text class="small" text-anchor="middle" x="188" y="142">hand (each is the other's environment → unstable)</text>
+<rect class="s-green" height="150" rx="12" style="fill-opacity:.35" width="365" x="385" y="10"></rect>
+<text class="bold" x="399" y="34">B. One policy, split heads</text>
+<text class="small" style="fill:var(--green)" text-anchor="end" x="735" y="34">first choice</text>
+<rect class="s-acc" height="34" rx="8" width="200" x="470" y="48"></rect><text text-anchor="middle" x="570" y="70">shared trunk (full obs)</text>
+<path class="s-line" d="M520 84 V100" marker-end="url(#ah)"></path><path class="s-line" d="M620 84 V100" marker-end="url(#ah)"></path>
+<rect class="s-box" height="30" rx="6" width="120" x="455" y="102"></rect><text class="small" text-anchor="middle" x="515" y="122">thumb/index head</text>
+<rect class="s-box" height="30" rx="6" width="120" x="585" y="102"></rect><text class="small" text-anchor="middle" x="645" y="122">others head</text>
+<text class="mut small" text-anchor="middle" x="580" y="152">rewards and values split per group too</text>
+<rect class="s-acc" height="150" rx="12" style="fill-opacity:.35" width="365" x="10" y="170"></rect>
+<text class="bold" x="24" y="194">C. Leader + follower</text>
+<text class="small" style="fill:var(--acc)" text-anchor="end" x="360" y="194">if they must be separate</text>
+<rect class="s-box" height="40" rx="8" width="130" x="30" y="214"></rect><text text-anchor="middle" x="95" y="239">π1 🔒 (frozen)</text>
+<rect class="s-box" height="40" rx="8" width="130" x="225" y="214"></rect><text text-anchor="middle" x="290" y="239">π2 (learning)</text>
+<path class="s-accline" d="M162 234 H221" marker-end="url(#ah-acc)"></path>
+<text class="small" style="fill:var(--acc)" text-anchor="middle" x="192" y="226">action</text>
+<text class="mut small" text-anchor="middle" x="190" y="282">π2 observes π1's action</text>
+<text class="mut small" text-anchor="middle" x="190" y="302">→ not learned together, no non-stationarity</text>
+<rect class="s-box" height="150" rx="12" width="365" x="385" y="170"></rect>
+<text class="bold" x="399" y="194">D. CTDE (central critic)</text>
+<text class="small mut" text-anchor="end" x="735" y="194">if they must learn together</text>
+<rect class="s-warm" height="34" rx="8" width="200" x="470" y="208"></rect><text text-anchor="middle" x="570" y="230">central critic (full state)</text>
+<rect class="s-box" height="30" rx="6" width="120" x="455" y="262"></rect><text class="small" text-anchor="middle" x="515" y="282">actor 1</text>
+<rect class="s-box" height="30" rx="6" width="120" x="585" y="262"></rect><text class="small" text-anchor="middle" x="645" y="282">actor 2</text>
+<path class="s-warmline" d="M520 244 V258" marker-end="url(#ah-warm)"></path><path class="s-warmline" d="M620 244 V258" marker-end="url(#ah-warm)"></path>
+<text class="mut small" text-anchor="middle" x="580" y="312">central only in training, separate at run time (MAPPO)</text>
+</svg>
+<figcaption><b>Figure 2.</b> Four ways to split one hand. For performance alone, B is the safest. If the policies must be separate (reuse, independent replacement), make them asymmetric as in C to avoid learning both at once.</figcaption>
+</figure>
+<div class="table-wrap"><table>
+<tbody><tr><th>Design</th><th>Core</th><th>Pros</th><th>Cons</th><th>Supporting papers</th></tr>
+<tr><td><b>B</b> split heads</td><td>One trunk, output heads plus reward and value terms per finger group</td><td>Stable joint learning. Later you can freeze one head and retrain another</td><td>Hard to swap a whole policy</td><td>Action Branching, Hybrid Reward Architecture</td></tr>
+<tr><td><b>C</b> leader/follower</td><td>Freeze π1 first; π2 learns while observing π1's action</td><td>No non-stationarity. π2 can even be replaced by compliance control</td><td>If π1 changes, π2 must be retrained</td><td>Residual-policy family</td></tr>
+<tr><td><b>D</b> CTDE</td><td>A central critic sees the full state and shared reward</td><td>Allows learning together</td><td>Weak evidence it beats single PPO when, as in a hand, the parts are tightly coupled</td><td>MAPPO, Bi-DexHands</td></tr>
+<tr><td>(ref.) composition</td><td>Several primitives share one body or are mixed multiplicatively</td><td>Reuse</td><td>Meant for whole-body motion; a different goal from splitting fingers</td><td>MCP, Shared Modular Policies</td></tr>
+</tbody></table></div>
+<div class="robot"><b>For the pipette task.</b> The current π3 ∥ π2 is exactly design A. π3 is a support role that mostly "wraps and holds", so the cheapest experiment is to <b>switch to C (freeze π2 as the leader and let π3 observe π2's action), or replace π3 with a simple compliant posture controller</b>.</div>
+<div class="callout warm">Splitting policies along the finger axis helps modularity but usually costs performance. <b>Modularize along the time axis (per skill) and keep the finger axis together as in B</b>; that is the better balance.</div>
+</section>
+
+<section>
+<h2 id="s2"><span class="num">02</span>Recovery skills for failures</h2>
+<p>A recovery policy needs to know "where to go back so that it succeeds again", that is, each skill's initiation set. That is usually unknown. The papers solve this in different ways.</p>
+<figure>
+<svg aria-label="RecoveryChaining: after a failure is detected, the recovery policy chooses fine motions or an option to hand over to skill k, and is rewarded by the outcome" role="img" viewBox="0 0 760 300">
+<rect class="s-box" height="54" rx="10" width="140" x="20" y="30"></rect><text class="bold" text-anchor="middle" x="90" y="62">π1</text>
+<rect class="s-box" height="54" rx="10" width="140" x="310" y="30"></rect><text class="bold" text-anchor="middle" x="380" y="62">π2 ∥ π3</text>
+<rect class="s-green" height="54" rx="10" width="140" x="600" y="30"></rect><text class="bold" text-anchor="middle" x="670" y="62">Success</text>
+<path class="s-line" d="M162 57 H306" marker-end="url(#ah)"></path>
+<path class="s-line" d="M452 57 H596" marker-end="url(#ah)"></path>
+<path class="s-line" d="M234 57 V130" stroke-dasharray="4 3" style="stroke:var(--red)"></path>
+<rect class="s-red" height="40" rx="8" width="140" x="164" y="130"></rect><text class="small" text-anchor="middle" x="234" y="155">failure detected (pre-drop)</text>
+<path class="s-line" d="M234 172 V196" marker-end="url(#ah)"></path>
+<rect class="s-warm" height="84" rx="12" width="230" x="120" y="198"></rect>
+<text class="bold" text-anchor="middle" x="235" y="222">Recovery policy π_rec</text>
+<text class="small" text-anchor="middle" x="235" y="244">actions = fine finger motions</text>
+<text class="small" text-anchor="middle" x="235" y="264">+ option "hand over to π_k"</text>
+<path class="s-warmline" d="M352 225 C460 225, 520 140, 380 90" marker-end="url(#ah-warm)"></path>
+<path class="s-warmline" d="M118 240 C50 240, 50 140, 70 88" marker-end="url(#ah-warm)" stroke-dasharray="6 4"></path>
+<text class="small" style="fill:var(--warm)" x="470" y="200">succeeds to the end → reward 1</text>
+<text class="small" style="fill:var(--warm)" x="470" y="220">otherwise 0 (episode ends)</text>
+<text class="mut small" x="560" y="270">No separate precondition model:</text>
+<text class="mut small" x="560" y="288">it learns by handing over and seeing</text>
+</svg>
+<figcaption><b>Figure 3.</b> RecoveryChaining. "Hand over to skill k" is an action, and only its outcome (did it succeed to the end) is used as a sparse reward. The policy also picks which skill to return to. The paper raised success on three tasks from 70→90 %, 51→83 % and 38→57 %.</figcaption>
+</figure>
+<div class="table-wrap"><table>
+<tbody><tr><th>Method</th><th>How it learns "where to go back"</th><th>For the pipette</th></tr>
+<tr><td><b>RecoveryChaining</b> (on this blog)</td><td>Hand over and check whether it succeeds to the end (Monte Carlo)</td><td>Starting from failure states, the policy chooses "go back to regrasp / go on to press"</td></tr>
+<tr><td><b>Sequential Dexterity</b> (on this blog)</td><td>Learns a transition-feasibility function predicting "will skill i succeed from this state"</td><td>At each moment run the latest skill whose score passes a threshold. Recovers by falling back to an earlier skill, with no separate recovery policy. The cheapest option</td></tr>
+<tr><td><b>Leave No Trace</b></td><td>Abort early when the reset policy's value drops</td><td>A detector that stops just before an irreversible failure such as dropping the pipette</td></tr>
+<tr><td><b>MESSI transition adapter</b> (on this blog)</td><td>Not recovery as such: a small LoRA adapter absorbs unfamiliar states right after a switch</td><td>Correct an awkward grasp left by the regrasp, on the pressing side</td></tr>
+</tbody></table></div>
+<h3 id="sec-3">A recovery recipe for the pipette (proposal)</h3>
+<ol>
+<li><b>Collect failure states.</b> Roll out the current policy at scale and save states when the detector (pipette tilt or contact-loss thresholds) fires. These form the start distribution for recovery training.</li>
+<li><b>Train recovery.</b> Actions = fine finger motions + "hand over to skill k" options.</li>
+<li><b>Approximate the reward with a value.</b> In Isaac Lab, copying an environment state and running it to the end is awkward, so use whether skill k's critic <code>V_k(s)</code> passes a threshold. <code>V_k</code> can be optimistic in unfamiliar states, so verify a fraction (say 20 %) with real rollouts to the end. This is the same idea as Lazy RecoveryChaining.</li>
+<li><b>Before all that:</b> widen the next skill's start distribution (including deliberately perturbed grasps) so that recovery is needed less often. This alone fixes a good share of failures.</li>
+</ol>
+</section>
+
+<section>
+<h2 id="s3"><span class="num">03</span>Stopping domino retraining: contracts between skills</h2>
+<p><b>Cause.</b> π<sub>i+1</sub>'s start distribution was built only from "the states π<sub>i</sub> actually ended in". When π<sub>i</sub> changes, that distribution moves and π<sub>i+1</sub> starts from states it has never seen. In software terms it <b>depends directly on an implementation</b> with no interface. The earlier note's "right position, 0 %" incident was exactly this: the pipette position was right, but the hand shape was up to 59° outside the range π3 had learned.</p>
+<figure>
+<svg aria-label="Without a contract an upstream change triggers chained retraining; with one, the downstream policy is reused as long as the upstream ends inside the contract region" role="img" viewBox="0 0 760 330">
+<text class="bold" style="fill:var(--red)" text-anchor="middle" x="190" y="24">No contract: domino</text>
+<text class="bold" style="fill:var(--green)" text-anchor="middle" x="570" y="24">With contract: independent</text>
+<path class="grid" d="M380 10 V320"></path>
+<rect class="s-warm" height="44" rx="8" width="100" x="20" y="50"></rect><text text-anchor="middle" x="70" y="77">π1 → π1′</text>
+<rect class="s-red" height="44" rx="8" width="100" x="140" y="50"></rect><text text-anchor="middle" x="190" y="77">retrain π2</text>
+<rect class="s-red" height="44" rx="8" width="100" x="260" y="50"></rect><text text-anchor="middle" x="310" y="77">retrain π3</text>
+<path class="s-line" d="M122 72 H136" marker-end="url(#ah)"></path><path class="s-line" d="M242 72 H256" marker-end="url(#ah)"></path>
+<text class="small" text-anchor="middle" x="190" y="124">π2 start dist. = π1's actual end states</text>
+<path class="s-line" d="M40 250 C80 250, 90 160, 130 160 C170 160, 180 250, 220 250" style="stroke:var(--acc)"></path>
+<path class="s-warmline" d="M150 250 C190 250, 200 170, 240 170 C280 170, 290 250, 330 250"></path>
+<path class="axis" d="M30 250 H350"></path>
+<text class="small" style="fill:var(--acc)" text-anchor="middle" x="130" y="150">π1 ends</text>
+<text class="small" style="fill:var(--warm)" text-anchor="middle" x="240" y="160">π1′ ends</text>
+<text class="mut small" text-anchor="middle" x="190" y="280">π2 only learned the blue distribution</text>
+<text class="mut small" text-anchor="middle" x="190" y="300">→ fails once π1′ replaces π1</text>
+<rect class="s-warm" height="44" rx="8" width="100" x="400" y="50"></rect><text text-anchor="middle" x="450" y="77">π1 → π1′</text>
+<rect class="s-green" height="56" rx="10" width="110" x="520" y="44"></rect><text class="bold" text-anchor="middle" x="575" y="68">Contract C₁₂</text><text class="small" text-anchor="middle" x="575" y="88">state region</text>
+<rect class="s-box" height="44" rx="8" width="100" x="650" y="50"></rect><text text-anchor="middle" x="700" y="77">π2 🔒 reused</text>
+<path class="s-line" d="M502 72 H516" marker-end="url(#ah)"></path><path class="s-line" d="M632 72 H646" marker-end="url(#ah)"></path>
+<text class="small" text-anchor="middle" x="575" y="124">π2 trained on the whole contract region</text>
+<rect class="s-green" height="90" rx="6" style="fill-opacity:.4" width="310" x="420" y="160"></rect>
+<text class="small" style="fill:var(--green)" text-anchor="middle" x="575" y="180">contract region C₁₂</text>
+<path class="s-line" d="M450 250 C480 250, 490 200, 520 200 C550 200, 560 250, 590 250" style="stroke:var(--acc)"></path>
+<path class="s-warmline" d="M560 250 C590 250, 600 205, 630 205 C660 205, 670 250, 700 250"></path>
+<path class="axis" d="M410 250 H740"></path>
+<text class="mut small" text-anchor="middle" x="575" y="280">if both π1 and π1′ end inside the region,</text>
+<text class="mut small" text-anchor="middle" x="575" y="300">π2 needs no retraining</text>
+</svg>
+<figcaption><b>Figure 4.</b> A contract between skills breaks the domino. The downstream skill learns on <b>the whole contract region</b> rather than on the upstream skill's actual end states, and the upstream skill is only responsible for ending inside that region.</figcaption>
+</figure>
+<h3 id="sec-4">Five steps to a contract (proposal)</h3>
+<ol>
+<li><b>Write postcondition = precondition as numbers.</b> For the regrasp → press boundary, for example: "thumb tip to button &#x3C; x mm, pipette tilt &#x3C; y°, three-finger contact held, <b>finger joints within ±z rad of the reference hand shape</b>". The last item is what the earlier 0 % incident taught: object pose alone is not enough; everything the next skill sees (hand shape, contacts) belongs in the contract. This is Konidaris &#x26; Barto's initiation set, defined by hand.</li>
+<li><b>Train the downstream skill on the whole contract region.</b> Mix three sources into its start distribution:
+    <ul>
+<li>states sampled uniformly inside the contract region</li>
+<li>end states left by <b>every version</b> of π<sub>i</sub> so far (keep accumulating them in a buffer)</li>
+<li>deliberately perturbed states</li>
+</ul>
+    This is the same principle by which ManipGen (Local Policies) chains skills without retraining, using local policies trained on a wide distribution around the handover point.</li>
+<li><b>Reward the upstream skill for "ending inside the contract".</b> If the contract is hard to write by hand, learn it. T-STAR pulls end states toward the next skill's start distribution with a discriminator; Sequential Dexterity adds the next skill's transition-feasibility function to the reward. Both, however, <b>fit the upstream to the downstream</b>, so changing the downstream means retraining the upstream. Combine them with the fixed contract from steps 1–2 to stop the domino completely.</li>
+<li><b>Decide on retraining with a metric.</b> Record two success rates per skill, as in Figure 5.</li>
+<li><b>Keep the original skill frozen when fixing.</b> Add a MESSI-style gated adapter only at the boundaries whose success dropped. With the gate closed the skill is exactly the original, so its normal performance is preserved by construction.</li>
+</ol>
+<figure>
+<svg aria-label="Decision flow comparing native and handover success to decide on retraining" role="img" viewBox="0 0 760 230">
+<rect class="s-acc" height="70" rx="10" width="210" x="20" y="40"></rect>
+<text class="bold" text-anchor="middle" x="125" y="68">native success</text>
+<text class="small" text-anchor="middle" x="125" y="90">random start in contract region</text>
+<rect class="s-warm" height="70" rx="10" width="210" x="20" y="130"></rect>
+<text class="bold" text-anchor="middle" x="125" y="158">handover success</text>
+<text class="small" text-anchor="middle" x="125" y="180">states the upstream actually hands over</text>
+<path class="s-line" d="M232 75 C280 75, 280 120, 300 120"></path>
+<path class="s-line" d="M232 165 C280 165, 280 120, 296 120" marker-end="url(#ah)"></path>
+<rect class="s-box" height="56" rx="28" width="150" x="300" y="92"></rect>
+<text class="bold" text-anchor="middle" x="375" y="125">Large gap?</text>
+<path class="s-line" d="M452 105 H520" marker-end="url(#ah)"></path>
+<text class="small" text-anchor="middle" x="486" y="96">no</text>
+<rect class="s-green" height="56" rx="10" width="220" x="524" y="70"></rect>
+<text class="bold" text-anchor="middle" x="634" y="96">Leave it</text>
+<text class="small" text-anchor="middle" x="634" y="116">upstream keeps the contract</text>
+<path class="s-line" d="M452 135 C490 135, 490 175, 520 175" marker-end="url(#ah)"></path>
+<text class="small" text-anchor="middle" x="482" y="170">yes</text>
+<rect class="s-red" height="56" rx="10" width="220" x="524" y="148"></rect>
+<text class="bold" text-anchor="middle" x="634" y="172">Fix only that boundary</text>
+<text class="small" text-anchor="middle" x="634" y="192">contract reward / adapter</text>
+</svg>
+<figcaption><b>Figure 5.</b> The metric for deciding whether to retrain. Native is "how well this skill does if the contract holds"; handover is "how well it does chained to the current upstream skill". After changing an upstream skill, fix only the boundaries where the gap widened. The product of per-skill success rates cannot see handover failures, so measure the chain with this conditional evaluation from the start.</figcaption>
+</figure>
+</section>
+
+<section>
+<h2 id="s4"><span class="num">04</span>Applying it to the pipette chain</h2>
+<p>Ordered from cheap and high-impact to expensive.</p>
+<div class="table-wrap"><table>
+<tbody><tr><th>Order</th><th>Task</th><th>Problem addressed</th><th>Cost</th></tr>
+<tr><td class="num">1</td><td>Evaluate the current policy at scale, split failures by stage, and measure native / handover success at each boundary</td><td>3 (find the bottleneck)</td><td>no training</td></tr>
+<tr><td class="num">2</td><td>Write a numeric contract for the regrasp → press boundary (including hand-shape range)</td><td>3</td><td>design only</td></tr>
+<tr><td class="num">3</td><td>Retrain the press side on the whole contract region + buffer of past end states + perturbed states (once)</td><td>3, 2</td><td>medium</td></tr>
+<tr><td class="num">4</td><td>Switch π3 ∥ π2 to a leader/follower (C) design, or replace π3 with compliance control, and compare</td><td>1</td><td>medium</td></tr>
+<tr><td class="num">5</td><td>Train a recovery policy from the failure states that remain (value approximation + some real checks)</td><td>2</td><td>large</td></tr>
+<tr><td class="num">6</td><td>From then on, when an upstream skill changes, add gated adapters only at boundaries whose handover success dropped</td><td>3</td><td>small</td></tr>
+</tbody></table></div>
+<div class="callout green">The earlier note's fix, "tighten the hand-shape range π3 can accept over π1's last 5 seconds", is a simple version of step 3 in section 3 (upstream ends inside the contract). Adding step 2 (downstream trains on the whole contract region) holds the boundary from both sides.</div>
+</section>
+
+<section>
+<h2 id="s5"><span class="num">05</span>Summary</h2>
+<ul>
+<li><b>Finger axis:</b> split heads, not policies. If you must split policies, freeze one side and make them asymmetric.</li>
+<li><b>Failure recovery:</b> learn "where to go back" by handing over and seeing the outcome (RecoveryChaining). Before that, widen the next skill's start distribution.</li>
+<li><b>Domino retraining:</b> put a contract between skills that includes hand shape; train the downstream skill on the whole contract region and the upstream skill to end inside it. Decide on retraining from the native / handover gap.</li>
+</ul>
+</section>
+<section>
+<h2 id="refs"><span class="num">📚</span>References</h2>
+<p class="meta">Papers with a summary on this blog</p>
+<ul class="refs">
+<li><a href="/en/papers/recoverychaining-learning-local-recovery-policies-for/">RecoveryChaining: Learning Local Recovery Policies for Robust Manipulation</a> (2024)</li>
+<li><a href="/en/papers/sequential-dexterity-chaining-dexterous-policies-for/">Sequential Dexterity: Chaining Dexterous Policies for Long-Horizon Manipulation</a> (CoRL 2023)</li>
+<li><a href="/en/papers/messi-multi-expert-soccer-skill-integration/">MESSI: Multi-Expert Soccer Skill Integration for Physics-Based Character Control</a> (2026)</li>
+</ul>
+<p class="meta">Other papers</p>
+<ul class="refs">
+<li>Konidaris, Barto (2009). <a href="https://all.cs.umass.edu/pubs/2009/konidaris_b_09d.pdf">Skill Discovery in Continuous Reinforcement Learning Domains using Skill Chaining</a>. NeurIPS</li>
+<li>Bagaria, Konidaris (2020). <a href="https://openreview.net/forum?id=B1gqipNYwH">Option Discovery using Deep Skill Chaining</a>. ICLR</li>
+<li>Lee, Sun, Somasundaram, Hu, Lim (2019). <a href="https://youngwoon.github.io/transition">Composing Complex Skills by Learning Transition Policies</a>. ICLR</li>
+<li>Lee, Lim, Anandkumar, Zhu (2021). <a href="https://arxiv.org/abs/2111.07999">Adversarial Skill Chaining for Long-Horizon Robot Manipulation via Terminal State Regularization</a>. CoRL</li>
+<li>Dalal et al. (2024). <a href="https://arxiv.org/abs/2410.22332">Local Policies Enable Zero-shot Long-horizon Manipulation</a> (ManipGen)</li>
+<li>Eysenbach, Gu, Ibarz, Levine (2018). <a href="https://arxiv.org/abs/1711.06782">Leave no Trace: Learning to Reset for Safe and Autonomous Reinforcement Learning</a>. ICLR</li>
+<li>Peng, Chang, Zhang, Abbeel, Levine (2019). <a href="https://arxiv.org/abs/1905.09808">MCP: Learning Composable Hierarchical Control with Multiplicative Compositional Policies</a>. NeurIPS</li>
+<li>Huang, Mordatch, Pathak (2020). <a href="https://arxiv.org/abs/2007.04976">One Policy to Control Them All: Shared Modular Policies for Agent-Agnostic Control</a>. ICML</li>
+<li>Chen et al. (2022). <a href="https://arxiv.org/abs/2206.08686">Towards Human-Level Bimanual Dexterous Manipulation with Reinforcement Learning</a> (Bi-DexHands). NeurIPS Datasets &#x26; Benchmarks</li>
+<li>Yu et al. (2022). <a href="https://arxiv.org/abs/2103.01955">The Surprising Effectiveness of PPO in Cooperative, Multi-Agent Games</a> (MAPPO). NeurIPS</li>
+<li>Tavakoli, Pardo, Kormushev (2018). <a href="https://arxiv.org/abs/1711.08946">Action Branching Architectures for Deep Reinforcement Learning</a>. AAAI</li>
+<li>van Seijen et al. (2017). <a href="https://arxiv.org/abs/1706.04208">Hybrid Reward Architecture for Reinforcement Learning</a>. NeurIPS</li>
+</ul>
+</section>
+</div>
+<div class="notes-editor" hidden data-path="content/study/robot-hand-skill-chaining-rl-problems/index.ko.md" data-notes data-pagefind-ignore data-astro-cid-krmc5xkp><button type="button" class="ne-open" data-astro-cid-krmc5xkp>내 생각 쓰기</button><form class="ne-form" hidden data-astro-cid-krmc5xkp><textarea rows="8" aria-label="내 생각 (markdown)" placeholder="markdown 으로 쓰기" data-astro-cid-krmc5xkp></textarea><div class="ne-actions" data-astro-cid-krmc5xkp><button type="submit" data-astro-cid-krmc5xkp>저장</button><button type="button" class="ne-delete" data-astro-cid-krmc5xkp>지우기</button><button type="button" class="ne-cancel" data-astro-cid-krmc5xkp>취소</button><span class="ne-status" role="status" data-astro-cid-krmc5xkp></span></div></form></div><div class="post-admin" hidden data-dir="content/study/robot-hand-skill-chaining-rl-problems" data-lang="en" data-incoming="[]" data-relations="[{&quot;from&quot;:&quot;content/study/robot-hand-skill-chaining-rl-problems&quot;,&quot;target&quot;:&quot;robot-hand-pipette-rl-lessons&quot;,&quot;label&quot;:&quot;extends&quot;,&quot;title&quot;:&quot;Pressing a Pipette Button with a Robot Hand: RL Techniques and Lessons&quot;},{&quot;from&quot;:&quot;content/study/robot-hand-skill-chaining-rl-problems&quot;,&quot;target&quot;:&quot;recoverychaining-learning-local-recovery-policies-for&quot;,&quot;label&quot;:&quot;related&quot;,&quot;title&quot;:&quot;RecoveryChaining: Learning Local Recovery Policies for Robust Manipulation&quot;},{&quot;from&quot;:&quot;content/study/robot-hand-skill-chaining-rl-problems&quot;,&quot;target&quot;:&quot;sequential-dexterity-chaining-dexterous-policies-for&quot;,&quot;label&quot;:&quot;related&quot;,&quot;title&quot;:&quot;Sequential Dexterity: Chaining Dexterous Policies for Long-Horizon Manipulation&quot;},{&quot;from&quot;:&quot;content/study/robot-hand-skill-chaining-rl-problems&quot;,&quot;target&quot;:&quot;messi-multi-expert-soccer-skill-integration&quot;,&quot;label&quot;:&quot;related&quot;,&quot;title&quot;:&quot;MESSI: Multi-Expert Soccer Skill Integration for Physics-Based Character Control&quot;}]" data-pagefind-ignore data-astro-cid-krmc5xkp></div></div><nav class="toc" aria-labelledby="toc-h" data-pagefind-ignore data-astro-cid-krmc5xkp><h2 id="toc-h" data-astro-cid-krmc5xkp>Contents</h2><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#s0" data-astro-cid-krmc5xkp>00 The three problems at a glance</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s1" data-astro-cid-krmc5xkp>01 Several policies sharing one hand</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-1" data-astro-cid-krmc5xkp>Why it is hard</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-2" data-astro-cid-krmc5xkp>Four options</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s2" data-astro-cid-krmc5xkp>02 Recovery skills for failures</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-3" data-astro-cid-krmc5xkp>A recovery recipe for the pipette (proposal)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s3" data-astro-cid-krmc5xkp>03 Stopping domino retraining: contracts between skills</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-4" data-astro-cid-krmc5xkp>Five steps to a contract (proposal)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s4" data-astro-cid-krmc5xkp>04 Applying it to the pipette chain</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s5" data-astro-cid-krmc5xkp>05 Summary</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#refs" data-astro-cid-krmc5xkp>📚 References</a></li></ol></nav></div></article><aside class="after wrap" data-pagefind-ignore data-astro-cid-krmc5xkp><section aria-labelledby="links-h" data-astro-cid-krmc5xkp><h2 id="links-h" data-astro-cid-krmc5xkp>Linked posts</h2><ul class="links" data-astro-cid-krmc5xkp><li data-type="study" data-astro-cid-krmc5xkp><span class="rel" data-astro-cid-krmc5xkp>extends</span><a href="/en/study/robot-hand-pipette-rl-lessons/" data-astro-cid-krmc5xkp>Pressing a Pipette Button with a Robot Hand: RL Techniques and Lessons</a></li><li data-type="paper" data-astro-cid-krmc5xkp><span class="rel" data-astro-cid-krmc5xkp>related</span><a href="/en/papers/recoverychaining-learning-local-recovery-policies-for/" data-astro-cid-krmc5xkp>RecoveryChaining: Learning Local Recovery Policies for Robust Manipulation</a></li><li data-type="paper" data-astro-cid-krmc5xkp><span class="rel" data-astro-cid-krmc5xkp>related</span><a href="/en/papers/sequential-dexterity-chaining-dexterous-policies-for/" data-astro-cid-krmc5xkp>Sequential Dexterity: Chaining Dexterous Policies for Long-Horizon Manipulation</a></li><li data-type="paper" data-astro-cid-krmc5xkp><span class="rel" data-astro-cid-krmc5xkp>related</span><a href="/en/papers/messi-multi-expert-soccer-skill-integration/" data-astro-cid-krmc5xkp>MESSI: Multi-Expert Soccer Skill Integration for Physics-Based Character Control</a></li></ul></section><section aria-labelledby="related-h" data-astro-cid-krmc5xkp><h2 id="related-h" data-astro-cid-krmc5xkp>More on these tags</h2><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>Papers</span><time datetime="2026-12-07" data-astro-cid-gc2g3jd6>Dec 7, 2026</time><span class="pending" data-astro-cid-gc2g3jd6>AI-written, not reviewed</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/en/papers/cross-embodiment-dexterous-grasping-with-reinforcement/" data-astro-cid-gc2g3jd6>Cross-Embodiment Dexterous Grasping with Reinforcement Learning</a></h3><p class="summary" data-astro-cid-gc2g3jd6>CrossDex is a single RL grasping policy that outputs eigengrasps of human hand poses as a shared action, maps them to each hand&#39;s joints with a learned retargeting MLP, and observes only fingertip and palm positions. It reaches 80% on 45 YCB objects across four training hands and 35% zero-shot on two unseen hands, and is a much better starting point for fine-tuning on a new hand than training from scratch.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Reinforcement Learning</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/imitation-learning/" title="method/imitation-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Imitation Learning</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/training/distillation/" title="method/training/distillation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Training</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Distillation</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Manipulation</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>Papers</span><time datetime="2026-12-07" data-astro-cid-gc2g3jd6>Dec 7, 2026</time><span class="pending" data-astro-cid-gc2g3jd6>AI-written, not reviewed</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/en/papers/dq-flow-depth-supervised-query-flow/" data-astro-cid-gc2g3jd6>DQ-Flow: Depth-Supervised Query Flow Matching for Humanoid Whole-Body Loco-Manipulation</a></h3><p class="summary" data-astro-cid-gc2g3jd6>A flow-matching policy that generates references for a hybrid whole-body controller on a 27-DoF humanoid from a single head RGB stream and proprioception. Training-only depth prediction plus depth and action queries lift strict success on four loco-manipulation tasks from 45% to 76%, with stage-wise analysis showing depth helps grasping and queries help post-grasp progress.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/imitation-learning/" title="method/imitation-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Imitation Learning</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Reinforcement Learning</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/humanoid/" title="domain/robotics/humanoid" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Humanoid</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Manipulation</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/locomotion/" title="domain/robotics/locomotion" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Locomotion</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>Papers</span><time datetime="2026-12-07" data-astro-cid-gc2g3jd6>Dec 7, 2026</time><span class="pending" data-astro-cid-gc2g3jd6>AI-written, not reviewed</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/en/papers/grasp-to-act-dexterous-grasping-for/" data-astro-cid-gc2g3jd6>Grasp to Act: Dexterous Grasping for Tool Use in Dynamic Settings</a></h3><p class="summary" data-astro-cid-gc2g3jd6>For tool use where large forces arrive after the grasp, such as hammering and sawing, grasps are sampled around the human demo wrist and ranked by a 12-direction wrench test; the wrist then replays the demo while an RL policy issues only finger-joint residuals to prevent slip. On a LEAP hand across five tasks it has the lowest slip and highest task completion in simulation and on hardware.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Reinforcement Learning</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Sim-to-Real</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/simulation/physics-simulation/" title="method/simulation/physics-simulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Simulation</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Physics Simulation</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Manipulation</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>Papers</span><time datetime="2026-12-07" data-astro-cid-gc2g3jd6>Dec 7, 2026</time><span class="pending" data-astro-cid-gc2g3jd6>AI-written, not reviewed</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/en/papers/in-hand-manipulation-of-articulated-tools/" data-astro-cid-gc2g3jd6>In-Hand Manipulation of Articulated Tools with Dexterous Robot Hands with Sim-to-Real Transfer</a></h3><p class="summary" data-astro-cid-gc2g3jd6>An Inspire hand opens and closes articulated tools such as clamps, pliers and a laparoscopic instrument while holding them. A simulated teacher trained under random-walk force disturbances is distilled into a proprioceptive student, and on hardware a CATFA module, in which the student&#39;s embedding cross-attends over touch and motor torque, is trained on fewer than 50 successful rollouts, reaching 100% success on all five tools (about 10 trials each).</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Reinforcement Learning</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Sim-to-Real</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/training/distillation/" title="method/training/distillation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Training</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Distillation</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/imitation-learning/" title="method/imitation-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Imitation Learning</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Manipulation</span></a></li></ul></div></article></section></aside></main><footer class="wrap" data-astro-cid-hkbrpulz><p class="site-footer" data-astro-cid-hkbrpulz>Tech Blog</p></footer><dialog class="search" aria-label="Search posts" data-unavailable="The search index is built with the site. Run npm run build, then npm run preview." data-astro-cid-ac66eqjo><div class="search-head" data-astro-cid-ac66eqjo><h2 data-astro-cid-ac66eqjo>Search posts</h2><button type="button" class="close" data-search-close data-astro-cid-ac66eqjo>Close</button></div><div id="pagefind" class="search-body" data-astro-cid-ac66eqjo></div></dialog><script type="module">var e=document.querySelector(`dialog.search`),t=e.querySelector(`#pagefind`),n=!1;async function r(){if(!n){n=!0;try{let e=document.createElement(`link`);e.rel=`stylesheet`,e.href=`/pagefind/pagefind-ui.css`,document.head.append(e),await new Promise((e,t)=>{let n=document.createElement(`script`);n.src=`/pagefind/pagefind-ui.js`,n.onload=()=>e(),n.onerror=()=>t(Error(`pagefind missing`)),document.head.append(n)}),new PagefindUI({element:t,showSubResults:!0,showImages:!1,autofocus:!0})}catch{t.textContent=e.dataset.unavailable??``}}}function i(){e.showModal(),r(),t.querySelector(`input`)?.focus()}document.querySelectorAll(`[data-search-open]`).forEach(e=>e.addEventListener(`click`,i)),e.querySelector(`[data-search-close]`).addEventListener(`click`,()=>e.close()),e.addEventListener(`click`,t=>{t.target===e&&e.close()}),document.addEventListener(`keydown`,t=>{let n=t.target.tagName;e.open||n===`INPUT`||n===`TEXTAREA`||(t.key===`/`||(t.metaKey||t.ctrlKey)&&t.key.toLowerCase()===`k`)&&(t.preventDefault(),i())});</script></body></html><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_0_lang.C9cTWiA5.js"></script><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_1_lang.BhCYdHk-.js"></script>

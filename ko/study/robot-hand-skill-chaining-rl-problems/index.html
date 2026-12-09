@@ -1,0 +1,378 @@
+<!DOCTYPE html><html lang="ko" data-astro-cid-hkbrpulz><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Robot Hand에서 Skill Chaining 강화학습 시 겪는 문제점과 해결 방법 | Tech Blog</title><meta name="description" content="로봇 손 작업을 스킬로 쪼개 강화학습으로 이을 때 겪는 세 문제(한 손을 여러 정책이 나눠 쓸 때, 실패 복구, 앞 스킬이 바뀌면 뒤 스킬을 전부 다시 학습하는 도미노)와 해결 방향을 피펫 작업 경험과 논문(RecoveryChaining, Sequential Dexterity, T-STAR, ManipGen, MESSI, MAPPO 등)으로 정리한다. 핵심은 스킬 사이에 손 모양까지 포함한 계약을 두는 것이다."><meta property="og:title" content="Robot Hand에서 Skill Chaining 강화학습 시 겪는 문제점과 해결 방법"><meta property="og:description" content="로봇 손 작업을 스킬로 쪼개 강화학습으로 이을 때 겪는 세 문제(한 손을 여러 정책이 나눠 쓸 때, 실패 복구, 앞 스킬이 바뀌면 뒤 스킬을 전부 다시 학습하는 도미노)와 해결 방향을 피펫 작업 경험과 논문(RecoveryChaining, Sequential Dexterity, T-STAR, ManipGen, MESSI, MAPPO 등)으로 정리한다. 핵심은 스킬 사이에 손 모양까지 포함한 계약을 두는 것이다."><meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e131b" media="(prefers-color-scheme: dark)"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" hreflang="en" href="/en/study/robot-hand-skill-chaining-rl-problems/"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"><script>
+      // 깜빡임 방지: 렌더 전에 테마 결정 (저장값 > 시스템 설정)
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {}
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.BJamWqg3.css"><style>.tagpath[data-astro-cid-jjfiepte]{font-size:var(--step--1);color:var(--ink-3);flex-wrap:wrap;align-items:baseline;gap:0 .3em;line-height:1.6;text-decoration:none;display:inline-flex}.leaf[data-astro-cid-jjfiepte]{color:var(--ink-2);font-weight:500}.sep[data-astro-cid-jjfiepte]{opacity:.55}.tagpath[data-astro-cid-jjfiepte]:hover .leaf[data-astro-cid-jjfiepte]{color:var(--ink);text-underline-offset:.2em;text-decoration:underline}.row[data-astro-cid-gc2g3jd6]{border-top:1px solid var(--rule);grid-template-columns:8.5rem 1fr;gap:.25rem 1.5rem;padding-block:1.6rem;display:grid}.meta[data-astro-cid-gc2g3jd6]{font-size:var(--step--1);color:var(--ink-3);font-variant-numeric:tabular-nums;flex-direction:column;gap:.15rem;padding-top:.3rem;display:flex}.type[data-astro-cid-gc2g3jd6]{color:var(--type);align-items:center;gap:.45rem;font-weight:600;display:inline-flex}.type[data-astro-cid-gc2g3jd6]:before{content:"";background:var(--type);border-radius:2px;width:.5rem;height:.5rem}.pending[data-astro-cid-gc2g3jd6]{color:var(--ink-3);align-self:flex-start;font-size:.75rem}.draft[data-astro-cid-gc2g3jd6]{border:1px dashed var(--rule-strong);border-radius:4px;align-self:flex-start;margin-top:.3rem;padding:0 .4rem;font-size:.75rem}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-2);margin:0;font-weight:600;line-height:1.35}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]{background-image:linear-gradient(var(--type), var(--type));background-position:0 100%;background-repeat:no-repeat;background-size:0 2px;text-decoration:none;transition:background-size .2s}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:hover,.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:focus-visible{background-size:100% 2px}.summary[data-astro-cid-gc2g3jd6]{max-width:62ch;color:var(--ink-2);margin:.45rem 0 0}.tags[data-astro-cid-gc2g3jd6]{flex-wrap:wrap;gap:.1rem 1.1rem;margin:.6rem 0 0;padding:0;list-style:none;display:flex}@media (width<=640px){.row[data-astro-cid-gc2g3jd6]{grid-template-columns:1fr;padding-block:1.25rem}.meta[data-astro-cid-gc2g3jd6]{flex-flow:wrap;gap:.75rem;padding-top:0}.draft[data-astro-cid-gc2g3jd6]{margin-top:0}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-1)}}
+</style><link rel="stylesheet" href="/_astro/_slug_.y0bcMRw3.css"></head><body data-astro-cid-hkbrpulz><a class="skip" href="#main" data-astro-cid-hkbrpulz>본문 바로가기</a><header class="site-header wrap" data-astro-cid-nen7h5rs><a class="wordmark" href="/ko/" translate="no" data-astro-cid-nen7h5rs>Tech Blog</a><nav class="nav" aria-label="주 메뉴" data-astro-cid-nen7h5rs><ul data-astro-cid-nen7h5rs><li data-type="paper" data-astro-cid-nen7h5rs><a href="/ko/papers/" data-astro-cid-nen7h5rs>논문</a></li><li data-type="study" data-astro-cid-nen7h5rs><a href="/ko/study/" aria-current="page" data-astro-cid-nen7h5rs>공부</a></li><li data-type="dev" data-astro-cid-nen7h5rs><a href="/ko/dev/" data-astro-cid-nen7h5rs>개발</a></li><li data-type="clip" data-astro-cid-nen7h5rs><a href="/ko/clips/" data-astro-cid-nen7h5rs>클립</a></li><li data-astro-cid-nen7h5rs><a href="/ko/graph/" data-astro-cid-nen7h5rs>그래프</a></li><li data-astro-cid-nen7h5rs><a href="/ko/tags/" data-astro-cid-nen7h5rs>태그</a></li></ul></nav><div class="tools" data-astro-cid-nen7h5rs><button class="icon-btn" type="button" data-search-open aria-label="검색" aria-keyshortcuts="/" data-astro-cid-nen7h5rs><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg></button><a class="lang" href="/en/study/robot-hand-skill-chaining-rl-problems/" hreflang="en" aria-label="영어로 보기" data-astro-cid-nen7h5rs>English</a><button class="icon-btn" type="button" data-theme-toggle data-label-light="라이트 모드로 전환" data-label-dark="다크 모드로 전환" aria-label="다크 모드로 전환" data-astro-cid-nen7h5rs><svg class="sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg><svg class="moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" data-astro-cid-nen7h5rs></path></svg></button></div></header><script type="module">var e=document.querySelector(`[data-theme-toggle]`),t=document.documentElement,n=()=>{let n=t.dataset.theme===`dark`;document.querySelectorAll(`meta[name="theme-color"]`).forEach(e=>{e.setAttribute(`content`,n?`#0e131b`:`#f4f6f9`),e.removeAttribute(`media`)}),e.setAttribute(`aria-label`,(n?e.dataset.labelLight:e.dataset.labelDark)??``),e.setAttribute(`aria-pressed`,String(n))};n(),e.addEventListener(`click`,()=>{t.dataset.theme=t.dataset.theme===`dark`?`light`:`dark`;try{localStorage.setItem(`theme`,t.dataset.theme)}catch{}n()});</script><main id="main" data-astro-cid-hkbrpulz><article class="post wrap" data-type="study" data-pagefind-body data-astro-cid-krmc5xkp><header class="head" data-astro-cid-krmc5xkp><div class="meta" data-astro-cid-krmc5xkp><a class="type" href="/ko/study/" data-pagefind-ignore data-astro-cid-krmc5xkp>공부</a><time datetime="2026-12-09" data-astro-cid-krmc5xkp>2026년 12월 9일</time></div><h1 data-astro-cid-krmc5xkp>Robot Hand에서 Skill Chaining 강화학습 시 겪는 문제점과 해결 방법</h1><p class="summary" data-astro-cid-krmc5xkp>로봇 손 작업을 스킬로 쪼개 강화학습으로 이을 때 겪는 세 문제(한 손을 여러 정책이 나눠 쓸 때, 실패 복구, 앞 스킬이 바뀌면 뒤 스킬을 전부 다시 학습하는 도미노)와 해결 방향을 피펫 작업 경험과 논문(RecoveryChaining, Sequential Dexterity, T-STAR, ManipGen, MESSI, MAPPO 등)으로 정리한다. 핵심은 스킬 사이에 손 모양까지 포함한 계약을 두는 것이다.</p><ul class="tags" data-pagefind-ignore data-astro-cid-krmc5xkp><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>방법론</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>분야</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li></ul><div class="tags-editor" hidden data-dir="content/study/robot-hand-skill-chaining-rl-problems" data-pagefind-ignore data-astro-cid-krmc5xkp></div></header><div class="columns" data-astro-cid-krmc5xkp><div class="prose" data-astro-cid-krmc5xkp><details class="toc-inline" data-pagefind-ignore data-astro-cid-krmc5xkp><summary data-astro-cid-krmc5xkp>목차</summary><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#s0" data-astro-cid-krmc5xkp>00 문제 세 가지 한눈에</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s1" data-astro-cid-krmc5xkp>01 한 손을 여러 정책이 나눠 쓸 때</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-1" data-astro-cid-krmc5xkp>왜 어려운가</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-2" data-astro-cid-krmc5xkp>선택지 네 가지</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s2" data-astro-cid-krmc5xkp>02 실패했을 때의 복구 스킬</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-3" data-astro-cid-krmc5xkp>피펫에 맞춘 복구 레시피 (제안)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s3" data-astro-cid-krmc5xkp>03 도미노 재학습 끊기: 스킬 사이의 계약</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-4" data-astro-cid-krmc5xkp>계약을 만드는 다섯 단계 (제안)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s4" data-astro-cid-krmc5xkp>04 피펫 체인에 적용하는 순서</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s5" data-astro-cid-krmc5xkp>05 한 줄 요약</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#refs" data-astro-cid-krmc5xkp>📚 참고 문헌</a></li></ol></details><style>
+.rawhtml { --fg: var(--ink); --text: var(--ink); --muted: var(--ink-3); --line: var(--rule); --border: var(--rule) }
+.rawhtml :is(h2, h3) > span:first-child:not(:only-child) { margin-right: 0.5em }
+.rawhtml { --acc: #2f6bd8; --acc-soft: #e2ebfb; --warm: #c9701c; --warm-soft: #fbecd9; --green: #23875a; --green-soft: #dcf1e6; --red: #c24141; --red-soft: #f9e0e0; --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100 }
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) .rawhtml { --acc: #6d9cf0; --acc-soft: #1f2d48; --warm: #e7a15a; --warm-soft: #3a2b1a; --green: #5cc493; --green-soft: #183527; --red: #e57777; --red-soft: #3d1f22; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500 }
+}
+:root[data-theme="dark"] .rawhtml { --acc: #6d9cf0; --acc-soft: #1f2d48; --warm: #e7a15a; --warm-soft: #3a2b1a; --green: #5cc493; --green-soft: #183527; --red: #e57777; --red-soft: #3d1f22; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500 }
+.rawhtml h2 .num { font-family: var(--font-mono); font-size: .95rem; color: var(--acc); background: var(--acc-soft); border-radius: 6px; padding: 2px 8px }
+.rawhtml .lead { color: var(--muted); margin: 0 }
+.rawhtml .meta { color: var(--muted); font-size: .9rem; margin-top: 12px }
+.rawhtml nav.toc { margin: 32px 0 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px }
+.rawhtml nav.toc ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 16px }
+.rawhtml nav.toc a { text-decoration: none; color: var(--fg); font-size: .95rem }
+.rawhtml nav.toc a:hover { color: var(--acc) }
+.rawhtml nav.toc .n { font-family: var(--font-mono); color: var(--muted); margin-right: 8px; font-size: .85rem }
+.rawhtml figure { position: relative; margin: 24px 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px }
+.rawhtml figure svg { display: block; width: 100%; height: auto }
+.rawhtml figcaption { color: var(--muted); font-size: .88rem; margin-top: 12px }
+.rawhtml figcaption b { color: var(--fg) }
+.rawhtml td.num, .rawhtml th.num { text-align: right; font-family: var(--font-mono); font-size: .86rem }
+.rawhtml .table-wrap { overflow-x: auto }
+.rawhtml pre .c { color: var(--muted) }
+.rawhtml .callout { border-left: 4px solid var(--acc); background: var(--acc-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0 }
+.rawhtml .callout.warm { border-color: var(--warm); background: var(--warm-soft) }
+.rawhtml .callout.green { border-color: var(--green); background: var(--green-soft) }
+.rawhtml .robot { border: 1px dashed var(--line); border-radius: 10px; padding: 12px 16px; margin: 16px 0; background: var(--surface) }
+.rawhtml .robot > b:first-child { color: var(--green) }
+.rawhtml .formula { font-family: var(--font-mono); font-size: 1.02rem; text-align: center; padding: 16px 8px; margin: 16px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; white-space: nowrap; line-height: 1.9 }
+.rawhtml .formula .lbl { display: block; font-family: var(--font-sans); font-size: .82rem; color: var(--muted) }
+.rawhtml .hl-a { color: var(--acc); font-weight: 600 }
+.rawhtml .hl-w { color: var(--warm); font-weight: 600 }
+.rawhtml svg text { font-family: var(--font-sans); font-size: 13px; fill: var(--fg) }
+.rawhtml svg .mut { fill: var(--muted); font-size: 12px }
+.rawhtml svg .small { font-size: 11px }
+.rawhtml svg .bold { font-weight: 700 }
+.rawhtml svg .mono { font-family: var(--font-mono) }
+.rawhtml .s-box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5 }
+.rawhtml .s-acc { fill: var(--acc-soft); stroke: var(--acc); stroke-width: 1.5 }
+.rawhtml .s-warm { fill: var(--warm-soft); stroke: var(--warm); stroke-width: 1.5 }
+.rawhtml .s-green { fill: var(--green-soft); stroke: var(--green); stroke-width: 1.5 }
+.rawhtml .s-red { fill: var(--red-soft); stroke: var(--red); stroke-width: 1.5 }
+.rawhtml .s-frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 5 4 }
+.rawhtml .s-line { fill: none; stroke: var(--muted); stroke-width: 1.5 }
+.rawhtml .s-accline { fill: none; stroke: var(--acc); stroke-width: 2 }
+.rawhtml .s-warmline { fill: none; stroke: var(--warm); stroke-width: 2 }
+.rawhtml .s-ahead { fill: var(--muted) }
+.rawhtml .s-ahead-acc { fill: var(--acc) }
+.rawhtml .s-ahead-warm { fill: var(--warm) }
+.rawhtml .grid { stroke: var(--line); stroke-width: 1 }
+.rawhtml .axis { stroke: var(--muted); stroke-width: 1 }
+.rawhtml .control { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: .92rem }
+.rawhtml .control input[type="range"] { flex: 1; min-width: 140px; accent-color: var(--acc) }
+.rawhtml .control output { font-family: var(--font-mono); min-width: 3em }
+.rawhtml .control label { display: inline-flex; align-items: center; gap: 6px }
+.rawhtml .btn { font: inherit; font-size: .86rem; padding: 5px 12px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: var(--bg); color: var(--fg) }
+.rawhtml .btn:hover { border-color: var(--acc) }
+.rawhtml .btn.on { border-color: var(--acc); background: var(--acc-soft) }
+.rawhtml .readout { font-family: var(--font-mono); font-size: .82rem; color: var(--muted); margin-top: 8px; overflow-x: auto; white-space: nowrap }
+.rawhtml .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .86rem; margin: 0 0 8px }
+.rawhtml .legend span { display: inline-flex; align-items: center; gap: 6px }
+.rawhtml .legend i { width: 18px; height: 3px; border-radius: 2px; display: inline-block }
+.rawhtml .tip { position: absolute; pointer-events: none; display: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: .8rem; line-height: 1.5; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; z-index: 2 }
+.rawhtml .tip b { font-family: var(--font-mono); font-weight: 600 }
+.rawhtml .qa-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
+.rawhtml .qa-tools button { font: inherit; font-size: .88rem; padding: 6px 12px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg) }
+.rawhtml details.qa, .rawhtml details.quiz { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin: 12px 0; padding: 0 }
+.rawhtml details.qa summary, .rawhtml details.quiz summary { cursor: pointer; padding: 16px 20px; list-style: none; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: baseline }
+.rawhtml details.qa summary::-webkit-details-marker, .rawhtml details.quiz summary::-webkit-details-marker { display: none }
+.rawhtml details .qn { font-family: var(--font-mono); font-weight: 600; color: var(--warm); background: var(--warm-soft); border-radius: 6px; padding: 1px 8px; font-size: .9rem }
+.rawhtml details.quiz .qn { color: var(--acc); background: var(--acc-soft) }
+.rawhtml details .qt { font-weight: 500 }
+.rawhtml details .stage { display: block; color: var(--muted); font-size: .8rem; font-weight: 400 }
+.rawhtml details .ans { padding: 0 20px 16px 20px; border-top: 1px solid var(--line) }
+.rawhtml details .ans ul { padding-left: 20px }
+.rawhtml .hint { font-size: .85rem; color: var(--muted) }
+.rawhtml .checklist { list-style: none; padding: 0 }
+.rawhtml .checklist li { padding: 10px 14px 10px 40px; position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 8px 0 }
+.rawhtml .checklist li::before { content: "✓"; position: absolute; left: 14px; top: 10px; color: var(--green); font-weight: 700 }
+.rawhtml .checklist .ref { color: var(--muted); font-size: .85rem }
+.rawhtml .refs li { margin: 4px 0 }
+@media (max-width: 560px) {
+.rawhtml figure { padding: 12px }
+}
+</style>
+<div class="rawhtml">
+<svg aria-hidden="true" height="0" style="position:absolute" width="0">
+<defs>
+<marker id="ah" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead" d="M0,0 L10,5 L0,10 z"></path></marker>
+<marker id="ah-acc" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead-acc" d="M0,0 L10,5 L0,10 z"></path></marker>
+<marker id="ah-warm" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead-warm" d="M0,0 L10,5 L0,10 z"></path></marker>
+</defs>
+</svg>
+
+
+
+
+<section>
+<h2 id="s0"><span class="num">00</span>문제 세 가지 한눈에</h2>
+<p>피펫 작업은 <b>π1(들고 손 안에서 고쳐 쥐기) → π3(3지로 붙잡기) ∥ π2(엄지·검지로 누르기)</b> 로 쪼갰다. 처음 이은 체인은 약 64 % 였고, π1 을 새로 학습했더니 π1 혼자는 86.7 % 인데 체인은 0 % 가 됐다. 이 과정에서 세 가지 문제가 드러났다.</p>
+<figure>
+<svg aria-label="스킬 체인 위에 표시한 세 가지 문제: 동시 정책, 실패 복구, 도미노 재학습" role="img" viewBox="0 0 760 280">
+<rect class="s-box" height="70" rx="10" width="170" x="20" y="96"></rect>
+<text class="bold" text-anchor="middle" x="105" y="126">π1 고쳐 쥐기</text>
+<text class="mut small" text-anchor="middle" x="105" y="148">손 전체</text>
+<rect class="s-frame" height="122" rx="12" width="210" x="290" y="70"></rect>
+<rect class="s-acc" height="42" rx="8" width="178" x="306" y="86"></rect>
+<text class="bold" text-anchor="middle" x="395" y="112">π2 누르기 (엄지·검지)</text>
+<rect class="s-green" height="42" rx="8" width="178" x="306" y="136"></rect>
+<text class="bold" text-anchor="middle" x="395" y="162">π3 붙잡기 (3지)</text>
+<rect class="s-box" height="70" rx="10" width="140" x="600" y="96"></rect>
+<text class="bold" text-anchor="middle" x="670" y="126">버튼 딸깍</text>
+<text class="mut small" text-anchor="middle" x="670" y="148">성공</text>
+<path class="s-line" d="M192 131 H286" marker-end="url(#ah)"></path>
+<path class="s-line" d="M502 131 H596" marker-end="url(#ah)"></path>
+
+<circle class="s-acc" cx="395" cy="40" r="15"></circle>
+<text class="bold" style="fill:var(--acc)" text-anchor="middle" x="395" y="45">1</text>
+<text class="small" x="420" y="45">한 손을 두 정책이 동시에</text>
+
+<path class="s-warmline" d="M395 194 C395 250, 105 250, 105 170" marker-end="url(#ah-warm)" stroke-dasharray="6 4"></path>
+<circle class="s-warm" cx="250" cy="236" r="15"></circle>
+<text class="bold" style="fill:var(--warm)" text-anchor="middle" x="250" y="241">2</text>
+<text class="small" x="275" y="262">실패하면 어디로 돌아가나</text>
+
+<circle class="s-red" cx="239" cy="96" r="15"></circle>
+<text class="bold" style="fill:var(--red)" text-anchor="middle" x="239" y="101">3</text>
+<text class="small" x="140" y="40">π1 이 바뀌면</text>
+<text class="small" x="140" y="58">뒤가 전부 다시 학습</text>
+</svg>
+<figcaption><b>그림 1.</b> 피펫 체인과 세 가지 문제. ① π2·π3 가 한 손을 동시에 움직인다. ② 중간에 실패하면 복구 경로가 없다. ③ 넘겨받는 지점(π1 → π3 ∥ π2)이 구현에 직접 묶여 있어서, π1 을 바꾸면 뒤를 다 다시 학습해야 한다.</figcaption>
+</figure>
+<div class="callout">세 문제는 결국 하나로 모인다. <b>스킬 사이의 경계(인터페이스)를 무엇으로 정의하느냐</b>다. 1번은 손가락 축의 경계, 2·3번은 시간 축의 경계 문제다.</div>
+</section>
+
+<section>
+<h2 id="s1"><span class="num">01</span>한 손을 여러 정책이 나눠 쓸 때</h2>
+<h3 id="sec-1">왜 어려운가</h3>
+<ul>
+<li><b>손가락은 물체를 통해 묶여 있다.</b> 엄지·검지가 누르는 힘은 3지가 버티는 힘과 같이 피펫에 걸린다. 한쪽의 행동이 다른 쪽의 결과를 바로 바꾼다.</li>
+<li><b>비정상성.</b> 두 정책을 같이 학습하면 서로가 상대에게 "계속 바뀌는 환경"이 된다.</li>
+<li><b>공로 배분(credit assignment).</b> 피펫이 떨어졌을 때 누구 탓인지 공동 보상으로는 구분이 안 된다.</li>
+</ul>
+<p>실제로 양손 손재주 벤치마크 Bi-DexHands 에서도, 손을 여러 에이전트로 나눈 MARL(MAPPO, HAPPO)이 단일 PPO 보다 대체로 낫지 않았다.</p>
+<h3 id="sec-2">선택지 네 가지</h3>
+<figure>
+<svg aria-label="한 손을 나눠 쓰는 네 가지 구조: 동시 학습, 출력 헤드 분리, 주 정책과 보조 정책, 중앙 critic" role="img" viewBox="0 0 760 330">
+
+<rect class="s-red" height="150" rx="12" style="fill-opacity:.35" width="365" x="10" y="10"></rect>
+<text class="bold" x="24" y="34">A. 따로 동시 학습</text>
+<text class="small" style="fill:var(--red)" text-anchor="end" x="360" y="34">비추천</text>
+<rect class="s-box" height="40" rx="8" width="120" x="40" y="56"></rect><text text-anchor="middle" x="100" y="81">π1 (엄지·검지)</text>
+<rect class="s-box" height="40" rx="8" width="120" x="215" y="56"></rect><text text-anchor="middle" x="275" y="81">π2 (나머지)</text>
+<path class="s-line" d="M100 98 V122" marker-end="url(#ah)"></path><path class="s-line" d="M275 98 V122" marker-end="url(#ah)"></path>
+<rect class="s-box" height="26" rx="6" width="295" x="40" y="124"></rect><text class="small" text-anchor="middle" x="188" y="142">손 (서로가 서로의 환경 → 불안정)</text>
+
+<rect class="s-green" height="150" rx="12" style="fill-opacity:.35" width="365" x="385" y="10"></rect>
+<text class="bold" x="399" y="34">B. 정책 하나 + 헤드 분리</text>
+<text class="small" style="fill:var(--green)" text-anchor="end" x="735" y="34">1순위</text>
+<rect class="s-acc" height="34" rx="8" width="200" x="470" y="48"></rect><text text-anchor="middle" x="570" y="70">공유 몸통 (전체 관측)</text>
+<path class="s-line" d="M520 84 V100" marker-end="url(#ah)"></path><path class="s-line" d="M620 84 V100" marker-end="url(#ah)"></path>
+<rect class="s-box" height="30" rx="6" width="120" x="455" y="102"></rect><text class="small" text-anchor="middle" x="515" y="122">엄지·검지 헤드</text>
+<rect class="s-box" height="30" rx="6" width="120" x="585" y="102"></rect><text class="small" text-anchor="middle" x="645" y="122">나머지 헤드</text>
+<text class="mut small" text-anchor="middle" x="580" y="152">보상·value 도 그룹별 항으로 나눔</text>
+
+<rect class="s-acc" height="150" rx="12" style="fill-opacity:.35" width="365" x="10" y="170"></rect>
+<text class="bold" x="24" y="194">C. 주 정책 + 보조 정책</text>
+<text class="small" style="fill:var(--acc)" text-anchor="end" x="360" y="194">따로 둬야 하면</text>
+<rect class="s-box" height="40" rx="8" width="130" x="30" y="214"></rect><text text-anchor="middle" x="95" y="239">π1 🔒 (얼림)</text>
+<rect class="s-box" height="40" rx="8" width="130" x="225" y="214"></rect><text text-anchor="middle" x="290" y="239">π2 (학습)</text>
+<path class="s-accline" d="M162 234 H221" marker-end="url(#ah-acc)"></path>
+<text class="small" style="fill:var(--acc)" text-anchor="middle" x="192" y="226">행동</text>
+<text class="mut small" text-anchor="middle" x="190" y="282">π2 는 π1 의 행동을 관측으로 받는다</text>
+<text class="mut small" text-anchor="middle" x="190" y="302">→ 동시 학습이 아니라 비정상성 없음</text>
+
+<rect class="s-box" height="150" rx="12" width="365" x="385" y="170"></rect>
+<text class="bold" x="399" y="194">D. CTDE (중앙 critic)</text>
+<text class="small mut" text-anchor="end" x="735" y="194">꼭 동시에 배워야 하면</text>
+<rect class="s-warm" height="34" rx="8" width="200" x="470" y="208"></rect><text text-anchor="middle" x="570" y="230">중앙 critic (전체 상태)</text>
+<rect class="s-box" height="30" rx="6" width="120" x="455" y="262"></rect><text class="small" text-anchor="middle" x="515" y="282">actor 1</text>
+<rect class="s-box" height="30" rx="6" width="120" x="585" y="262"></rect><text class="small" text-anchor="middle" x="645" y="282">actor 2</text>
+<path class="s-warmline" d="M520 244 V258" marker-end="url(#ah-warm)"></path><path class="s-warmline" d="M620 244 V258" marker-end="url(#ah-warm)"></path>
+<text class="mut small" text-anchor="middle" x="580" y="312">학습 때만 중앙, 실행은 각자 (MAPPO)</text>
+</svg>
+<figcaption><b>그림 2.</b> 한 손을 나눠 쓰는 네 가지 구조. 성능만 보면 B 가 가장 안전하다. 정책을 꼭 나눠야 한다면(재사용, 따로 교체) C 처럼 비대칭으로 만들어 동시 학습을 피한다.</figcaption>
+</figure>
+<div class="table-wrap"><table>
+<tbody><tr><th>구조</th><th>핵심</th><th>장점</th><th>단점</th><th>근거 논문</th></tr>
+<tr><td><b>B</b> 헤드 분리</td><td>몸통 하나, 손가락 그룹별 출력 헤드와 보상·value 항</td><td>공동 학습이 안정적. 나중에 헤드 하나만 얼리고 다시 학습 가능</td><td>정책 단위 교체는 어렵다</td><td>Action Branching, Hybrid Reward Architecture</td></tr>
+<tr><td><b>C</b> 주·보조</td><td>π1 을 먼저 얼리고, π2 가 π1 의 행동을 보고 학습</td><td>비정상성 없음. π2 를 컴플라이언스 제어로 대신할 수도 있다</td><td>π1 이 바뀌면 π2 도 다시 학습</td><td>잔차 정책 계열</td></tr>
+<tr><td><b>D</b> CTDE</td><td>중앙 critic 이 전체 상태와 공동 보상을 본다</td><td>동시 학습이 가능</td><td>손처럼 강하게 묶인 경우 단일 PPO 보다 낫다는 증거가 약함</td><td>MAPPO, Bi-DexHands</td></tr>
+<tr><td>(참고) 합성</td><td>여러 primitive 가 한 몸을 나눠 맡거나 곱으로 섞임</td><td>재사용</td><td>몸 전체 동작용. 손가락 나누기와는 목적이 다르다</td><td>MCP, Shared Modular Policies</td></tr>
+</tbody></table></div>
+<div class="robot"><b>피펫 작업에 대입하면.</b> 지금 π3 ∥ π2 가 바로 A 구조다. 받침 역할인 π3 는 사실상 "감싸고 버티기"라서, <b>C 로 바꾸거나(π2 를 주 정책으로 얼리고 π3 가 π2 의 행동을 보게), π3 자리에 단순한 컴플라이언스 자세 제어를 넣는 것</b>이 가장 싸게 해 볼 수 있는 실험이다.</div>
+<div class="callout warm">손가락 축으로 정책을 나누면 모듈화에는 좋지만 성능에는 보통 손해다. <b>모듈화는 시간 축(스킬 단위)으로 하고, 손가락 축은 B 로 묶는 것</b>이 균형이 좋다.</div>
+</section>
+
+<section>
+<h2 id="s2"><span class="num">02</span>실패했을 때의 복구 스킬</h2>
+<p>복구 정책을 만들려면 "어디로 돌아가야 다시 성공하는가", 즉 각 스킬의 시작 가능 영역(initiation set)을 알아야 한다. 이건 보통 모른다. 논문들은 이 문제를 서로 다르게 푼다.</p>
+<figure>
+<svg aria-label="RecoveryChaining 구조: 실패 감지 후 복구 정책이 미세 동작 또는 스킬 k 로 넘기기 옵션을 고르고, 넘긴 결과로 보상을 받는다" role="img" viewBox="0 0 760 300">
+<rect class="s-box" height="54" rx="10" width="140" x="20" y="30"></rect><text class="bold" text-anchor="middle" x="90" y="62">π1</text>
+<rect class="s-box" height="54" rx="10" width="140" x="310" y="30"></rect><text class="bold" text-anchor="middle" x="380" y="62">π2 ∥ π3</text>
+<rect class="s-green" height="54" rx="10" width="140" x="600" y="30"></rect><text class="bold" text-anchor="middle" x="670" y="62">성공</text>
+<path class="s-line" d="M162 57 H306" marker-end="url(#ah)"></path>
+<path class="s-line" d="M452 57 H596" marker-end="url(#ah)"></path>
+<path class="s-line" d="M234 57 V130" stroke-dasharray="4 3" style="stroke:var(--red)"></path>
+<rect class="s-red" height="40" rx="8" width="140" x="164" y="130"></rect><text class="small" text-anchor="middle" x="234" y="155">실패 감지 (낙하 전)</text>
+<path class="s-line" d="M234 172 V196" marker-end="url(#ah)"></path>
+<rect class="s-warm" height="84" rx="12" width="230" x="120" y="198"></rect>
+<text class="bold" text-anchor="middle" x="235" y="222">복구 정책 π_rec</text>
+<text class="small" text-anchor="middle" x="235" y="244">행동 = 손가락 미세 동작</text>
+<text class="small" text-anchor="middle" x="235" y="264">+ 옵션 "π_k 로 넘기기"</text>
+<path class="s-warmline" d="M352 225 C460 225, 520 140, 380 90" marker-end="url(#ah-warm)"></path>
+<path class="s-warmline" d="M118 240 C50 240, 50 140, 70 88" marker-end="url(#ah-warm)" stroke-dasharray="6 4"></path>
+<text class="small" style="fill:var(--warm)" x="470" y="200">넘긴 뒤 끝까지 성공 → 보상 1</text>
+<text class="small" style="fill:var(--warm)" x="470" y="220">아니면 0 (에피소드 종료)</text>
+<text class="mut small" x="560" y="270">사전 조건을 따로 배우지 않고,</text>
+<text class="mut small" x="560" y="288">넘겨 보고 결과로 배운다</text>
+</svg>
+<figcaption><b>그림 3.</b> RecoveryChaining 의 구조. "스킬 k 로 넘기기"를 행동으로 주고 그 결과(끝까지 성공했는가)만 희소 보상으로 쓴다. 어느 스킬로 돌아갈지도 정책이 고른다. 논문은 세 작업의 성공률을 70→90 %, 51→83 %, 38→57 % 로 올렸다.</figcaption>
+</figure>
+<div class="table-wrap"><table>
+<tbody><tr><th>방법</th><th>"돌아갈 곳"을 아는 방법</th><th>피펫에 쓰면</th></tr>
+<tr><td><b>RecoveryChaining</b> (블로그)</td><td>넘겨 보고 끝까지 성공했는지로 확인 (몬테카를로)</td><td>실패 상태에서 시작해 "고쳐 쥐기로 돌아가기 / 누르기로 가기"를 정책이 고른다</td></tr>
+<tr><td><b>Sequential Dexterity</b> (블로그)</td><td>"이 상태에서 스킬 i 가 성공할까"를 예측하는 전이 가능성 함수를 학습</td><td>매 순간 기준을 넘는 가장 뒤쪽 스킬을 실행. 따로 복구 정책 없이 앞 스킬로 되돌아가 복구한다. 가장 싸다</td></tr>
+<tr><td><b>Leave No Trace</b></td><td>원위치 정책의 value 가 낮아지면 미리 중단</td><td>피펫 낙하처럼 되돌릴 수 없는 실패 직전에 멈추는 감지기</td></tr>
+<tr><td><b>MESSI 전환 어댑터</b> (블로그)</td><td>복구라기보다, 전환 직후 낯선 상태를 작은 LoRA 어댑터가 흡수</td><td>고쳐 쥐기가 남긴 애매한 파지를 누르기 쪽에서 보정</td></tr>
+</tbody></table></div>
+<h3 id="sec-3">피펫에 맞춘 복구 레시피 (제안)</h3>
+<ol>
+<li><b>실패 상태 모으기.</b> 지금 정책을 대량으로 돌려, 감지기(피펫 기울기·접촉 손실 문턱값)에 걸린 시점의 상태를 저장한다. 이게 복구 학습의 시작 분포다.</li>
+<li><b>복구 학습.</b> 행동 = 손가락 미세 동작 + "스킬 k 로 넘기기" 옵션.</li>
+<li><b>보상은 value 로 근사.</b> Isaac Lab 에서는 환경 상태를 복사해 끝까지 돌려 보기가 번거로우니, 스킬 k 의 critic <code>V_k(s)</code> 가 기준을 넘는지로 대신한다. <code>V_k</code> 는 낯선 상태에서 낙관적일 수 있으니, 일부(예: 20 %)는 실제로 끝까지 돌려 확인한다. Lazy RecoveryChaining 과 같은 아이디어다.</li>
+<li><b>그 전에 먼저:</b> 다음 스킬의 시작 분포를 넓혀(일부러 흔든 파지 포함) 복구가 필요한 상황 자체를 줄인다. 대부분은 이것만으로 상당히 해결된다.</li>
+</ol>
+</section>
+
+<section>
+<h2 id="s3"><span class="num">03</span>도미노 재학습 끊기: 스킬 사이의 계약</h2>
+<p><b>원인.</b> π<sub>i+1</sub> 의 시작 분포를 "π<sub>i</sub> 가 실제로 끝낸 상태"로만 만들었기 때문이다. π<sub>i</sub> 가 바뀌면 그 분포가 옮겨 가고, π<sub>i+1</sub> 은 처음 보는 상태에서 시작하게 된다. 소프트웨어로 치면 인터페이스 없이 <b>구현에 직접 의존</b>하는 상태다. 앞 글의 "위치는 맞았는데 0 %" 사건이 정확히 이것이었다. 피펫 위치는 맞았지만 손 모양이 π3 가 배운 범위를 최대 59° 벗어났다.</p>
+<figure>
+<svg aria-label="계약이 없을 때와 있을 때 비교. 없으면 앞 정책 변경이 뒤 정책 재학습을 연쇄로 부르고, 있으면 계약 영역 안에서 끝나는 한 뒤 정책을 그대로 쓴다" role="img" viewBox="0 0 760 330">
+<text class="bold" style="fill:var(--red)" text-anchor="middle" x="190" y="24">계약 없음: 도미노</text>
+<text class="bold" style="fill:var(--green)" text-anchor="middle" x="570" y="24">계약 있음: 독립</text>
+<path class="grid" d="M380 10 V320"></path>
+
+<rect class="s-warm" height="44" rx="8" width="100" x="20" y="50"></rect><text text-anchor="middle" x="70" y="77">π1 → π1′</text>
+<rect class="s-red" height="44" rx="8" width="100" x="140" y="50"></rect><text text-anchor="middle" x="190" y="77">π2 재학습</text>
+<rect class="s-red" height="44" rx="8" width="100" x="260" y="50"></rect><text text-anchor="middle" x="310" y="77">π3 재학습</text>
+<path class="s-line" d="M122 72 H136" marker-end="url(#ah)"></path><path class="s-line" d="M242 72 H256" marker-end="url(#ah)"></path>
+<text class="small" text-anchor="middle" x="190" y="124">π2 시작 분포 = π1 의 실제 끝 상태</text>
+
+<path class="s-line" d="M40 250 C80 250, 90 160, 130 160 C170 160, 180 250, 220 250" style="stroke:var(--acc)"></path>
+<path class="s-warmline" d="M150 250 C190 250, 200 170, 240 170 C280 170, 290 250, 330 250"></path>
+<path class="axis" d="M30 250 H350"></path>
+<text class="small" style="fill:var(--acc)" text-anchor="middle" x="130" y="150">π1 끝</text>
+<text class="small" style="fill:var(--warm)" text-anchor="middle" x="240" y="160">π1′ 끝</text>
+<text class="mut small" text-anchor="middle" x="190" y="280">π2 는 파란 분포만 배웠다</text>
+<text class="mut small" text-anchor="middle" x="190" y="300">→ π1′ 로 바뀌면 실패</text>
+
+<rect class="s-warm" height="44" rx="8" width="100" x="400" y="50"></rect><text text-anchor="middle" x="450" y="77">π1 → π1′</text>
+<rect class="s-green" height="56" rx="10" width="110" x="520" y="44"></rect><text class="bold" text-anchor="middle" x="575" y="68">계약 C₁₂</text><text class="small" text-anchor="middle" x="575" y="88">상태 영역</text>
+<rect class="s-box" height="44" rx="8" width="100" x="650" y="50"></rect><text text-anchor="middle" x="700" y="77">π2 🔒 그대로</text>
+<path class="s-line" d="M502 72 H516" marker-end="url(#ah)"></path><path class="s-line" d="M632 72 H646" marker-end="url(#ah)"></path>
+<text class="small" text-anchor="middle" x="575" y="124">π2 는 계약 영역 전체에서 학습</text>
+<rect class="s-green" height="90" rx="6" style="fill-opacity:.4" width="310" x="420" y="160"></rect>
+<text class="small" style="fill:var(--green)" text-anchor="middle" x="575" y="180">계약 영역 C₁₂</text>
+<path class="s-line" d="M450 250 C480 250, 490 200, 520 200 C550 200, 560 250, 590 250" style="stroke:var(--acc)"></path>
+<path class="s-warmline" d="M560 250 C590 250, 600 205, 630 205 C660 205, 670 250, 700 250"></path>
+<path class="axis" d="M410 250 H740"></path>
+<text class="mut small" text-anchor="middle" x="575" y="280">π1, π1′ 모두 영역 안에서 끝나면</text>
+<text class="mut small" text-anchor="middle" x="575" y="300">π2 는 다시 학습할 필요 없음</text>
+</svg>
+<figcaption><b>그림 4.</b> 스킬 사이에 계약을 두면 도미노가 끊긴다. 뒤 스킬은 앞 스킬의 "실제 끝 상태"가 아니라 <b>계약 영역 전체</b>에서 학습하고, 앞 스킬은 그 영역 안에서 끝나는 것만 책임진다.</figcaption>
+</figure>
+<h3 id="sec-4">계약을 만드는 다섯 단계 (제안)</h3>
+<ol>
+<li><b>사후조건 = 사전조건을 수치로 정한다.</b> 예: 고쳐 쥐기 → 누르기 경계라면 "엄지 끝–버튼 거리 &#x3C; x mm, 피펫 기울기 &#x3C; y°, 3지 접촉 유지, <b>손가락 관절이 기준 손 모양에서 ±z rad 안</b>". 마지막 항목이 앞 글의 0 % 사건이 알려 준 것이다. 물체 자세만으로는 부족하고, 다음 스킬이 보는 것 전부(손 모양, 접촉)가 계약에 들어가야 한다. Konidaris &#x26; Barto 의 initiation set 을 손으로 정의하는 셈이다.</li>
+<li><b>뒤 스킬은 계약 영역 전체에서 학습한다.</b> 시작 분포를 다음 세 가지로 섞는다.
+    <ul>
+<li>계약 영역 안에서 무작위로 뽑은 상태</li>
+<li>지금까지 <b>모든 버전</b>의 π<sub>i</sub> 가 남긴 끝 상태 (버퍼에 계속 쌓는다)</li>
+<li>일부러 흔든 상태</li>
+</ul>
+    ManipGen(Local Policies)이 넘겨받는 지점 근처의 넓은 분포에서 학습한 지역 정책으로, 다시 학습 없이 체인을 잇는 것과 같은 원리다.</li>
+<li><b>앞 스킬은 "계약 안으로 끝내기"를 보상으로 받는다.</b> 손으로 정의하기 어려우면 학습으로 대신한다. T-STAR 는 판별기로 끝 상태를 다음 스킬의 시작 분포 쪽으로 끌어당기고, Sequential Dexterity 는 다음 스킬의 전이 가능성 함수를 보상에 더한다. 단, 이 둘은 <b>뒤에 맞춰 앞을 고치는 방향</b>이라 뒤가 바뀌면 이번엔 앞을 다시 학습해야 한다. 그래서 1·2 단계의 고정된 계약과 같이 써야 도미노가 완전히 끊긴다.</li>
+<li><b>다시 학습할지는 지표로 정한다.</b> 아래 그림 5 처럼 스킬마다 성공률을 두 개 기록한다.</li>
+<li><b>손볼 때도 원래 스킬은 얼린다.</b> 성공률이 떨어진 경계에만 MESSI 식 게이트 어댑터를 붙인다. 게이트가 닫혀 있으면 원래 스킬과 완전히 같으므로, 평소 성능은 구조적으로 보존된다.</li>
+</ol>
+<figure>
+<svg aria-label="native 성공률과 handover 성공률을 비교해 재학습 여부를 정하는 판단 흐름" role="img" viewBox="0 0 760 230">
+<rect class="s-acc" height="70" rx="10" width="210" x="20" y="40"></rect>
+<text class="bold" text-anchor="middle" x="125" y="68">native 성공률</text>
+<text class="small" text-anchor="middle" x="125" y="90">계약 영역 무작위 시작</text>
+<rect class="s-warm" height="70" rx="10" width="210" x="20" y="130"></rect>
+<text class="bold" text-anchor="middle" x="125" y="158">handover 성공률</text>
+<text class="small" text-anchor="middle" x="125" y="180">앞 스킬이 실제로 넘긴 상태</text>
+<path class="s-line" d="M232 75 C280 75, 280 120, 300 120"></path>
+<path class="s-line" d="M232 165 C280 165, 280 120, 296 120" marker-end="url(#ah)"></path>
+<rect class="s-box" height="56" rx="28" width="150" x="300" y="92"></rect>
+<text class="bold" text-anchor="middle" x="375" y="125">차이가 큰가?</text>
+<path class="s-line" d="M452 105 H520" marker-end="url(#ah)"></path>
+<text class="small" text-anchor="middle" x="486" y="96">아니오</text>
+<rect class="s-green" height="56" rx="10" width="220" x="524" y="70"></rect>
+<text class="bold" text-anchor="middle" x="634" y="96">그대로 둔다</text>
+<text class="small" text-anchor="middle" x="634" y="116">앞 스킬이 계약을 지킴</text>
+<path class="s-line" d="M452 135 C490 135, 490 175, 520 175" marker-end="url(#ah)"></path>
+<text class="small" text-anchor="middle" x="482" y="170">예</text>
+<rect class="s-red" height="56" rx="10" width="220" x="524" y="148"></rect>
+<text class="bold" text-anchor="middle" x="634" y="172">그 경계만 손본다</text>
+<text class="small" text-anchor="middle" x="634" y="192">계약 보상 / 어댑터</text>
+</svg>
+<figcaption><b>그림 5.</b> 다시 학습할지 정하는 지표. native 는 "계약만 지켜지면 이 스킬이 얼마나 하나", handover 는 "지금 앞 스킬과 이었을 때 얼마나 하나"다. 앞 스킬을 바꾼 뒤 둘의 차이가 벌어진 경계만 손본다. 스킬별 성공률의 곱은 넘겨받기 실패를 못 보므로, 체인은 처음부터 이 조건부 평가로 잰다.</figcaption>
+</figure>
+</section>
+
+<section>
+<h2 id="s4"><span class="num">04</span>피펫 체인에 적용하는 순서</h2>
+<p>싸고 효과가 클 것부터 순서대로 적었다.</p>
+<div class="table-wrap"><table>
+<tbody><tr><th>순서</th><th>할 일</th><th>푸는 문제</th><th>비용</th></tr>
+<tr><td class="num">1</td><td>지금 정책을 대량 평가해 실패를 단계별로 나누고, 경계마다 native / handover 성공률을 잰다</td><td>3 (어디가 병목인지)</td><td>학습 없음</td></tr>
+<tr><td class="num">2</td><td>고쳐 쥐기 → 누르기 경계에 계약을 수치로 정한다 (손 모양 범위 포함)</td><td>3</td><td>설계만</td></tr>
+<tr><td class="num">3</td><td>누르기 쪽을 계약 영역 전체 + 과거 끝 상태 버퍼 + 흔든 상태에서 다시 학습 (이번 한 번만)</td><td>3, 2</td><td>중간</td></tr>
+<tr><td class="num">4</td><td>π3 ∥ π2 를 주·보조(C) 구조로 바꾸거나, π3 를 컴플라이언스 제어로 대체해 비교</td><td>1</td><td>중간</td></tr>
+<tr><td class="num">5</td><td>그래도 남는 실패 상태로 복구 정책 학습 (value 근사 + 일부 실제 확인)</td><td>2</td><td>큼</td></tr>
+<tr><td class="num">6</td><td>이후 앞 스킬을 바꿀 때는 handover 가 떨어진 경계에만 게이트 어댑터</td><td>3</td><td>작음</td></tr>
+</tbody></table></div>
+<div class="callout green">앞 글에서 이미 한 "π1 의 마지막 5 초 동안 손 모양 범위를 π3 가 받을 수 있는 범위로 조이기"는 3절 3단계(앞 스킬이 계약 안으로 끝내기)의 단순한 버전이다. 여기에 2단계(뒤 스킬이 계약 영역 전체에서 학습)를 더하면 양쪽에서 경계를 잡게 된다.</div>
+</section>
+
+<section>
+<h2 id="s5"><span class="num">05</span>한 줄 요약</h2>
+<ul>
+<li><b>손가락 축:</b> 정책을 나누지 말고 헤드를 나눈다. 꼭 나눠야 하면 한쪽을 얼리고 비대칭으로.</li>
+<li><b>실패 복구:</b> "어디로 돌아갈지"는 넘겨 보고 결과로 배운다 (RecoveryChaining). 그 전에 다음 스킬의 시작 분포부터 넓힌다.</li>
+<li><b>도미노 재학습:</b> 스킬 사이에 손 모양까지 포함한 계약을 두고, 뒤 스킬은 계약 영역 전체에서, 앞 스킬은 계약 안으로 끝내도록 학습한다. 다시 학습할지는 native / handover 차이로 정한다.</li>
+</ul>
+</section>
+<section>
+<h2 id="refs"><span class="num">📚</span>참고 문헌</h2>
+<p class="meta">이 블로그에 정리 글이 있는 논문</p>
+<ul class="refs">
+<li><a href="/ko/papers/recoverychaining-learning-local-recovery-policies-for/">RecoveryChaining: Learning Local Recovery Policies for Robust Manipulation</a> (2024)</li>
+<li><a href="/ko/papers/sequential-dexterity-chaining-dexterous-policies-for/">Sequential Dexterity: Chaining Dexterous Policies for Long-Horizon Manipulation</a> (CoRL 2023)</li>
+<li><a href="/ko/papers/messi-multi-expert-soccer-skill-integration/">MESSI: Multi-Expert Soccer Skill Integration for Physics-Based Character Control</a> (2026)</li>
+</ul>
+<p class="meta">그 밖의 논문</p>
+<ul class="refs">
+<li>Konidaris, Barto (2009). <a href="https://all.cs.umass.edu/pubs/2009/konidaris_b_09d.pdf">Skill Discovery in Continuous Reinforcement Learning Domains using Skill Chaining</a>. NeurIPS</li>
+<li>Bagaria, Konidaris (2020). <a href="https://openreview.net/forum?id=B1gqipNYwH">Option Discovery using Deep Skill Chaining</a>. ICLR</li>
+<li>Lee, Sun, Somasundaram, Hu, Lim (2019). <a href="https://youngwoon.github.io/transition">Composing Complex Skills by Learning Transition Policies</a>. ICLR</li>
+<li>Lee, Lim, Anandkumar, Zhu (2021). <a href="https://arxiv.org/abs/2111.07999">Adversarial Skill Chaining for Long-Horizon Robot Manipulation via Terminal State Regularization</a>. CoRL</li>
+<li>Dalal et al. (2024). <a href="https://arxiv.org/abs/2410.22332">Local Policies Enable Zero-shot Long-horizon Manipulation</a> (ManipGen)</li>
+<li>Eysenbach, Gu, Ibarz, Levine (2018). <a href="https://arxiv.org/abs/1711.06782">Leave no Trace: Learning to Reset for Safe and Autonomous Reinforcement Learning</a>. ICLR</li>
+<li>Peng, Chang, Zhang, Abbeel, Levine (2019). <a href="https://arxiv.org/abs/1905.09808">MCP: Learning Composable Hierarchical Control with Multiplicative Compositional Policies</a>. NeurIPS</li>
+<li>Huang, Mordatch, Pathak (2020). <a href="https://arxiv.org/abs/2007.04976">One Policy to Control Them All: Shared Modular Policies for Agent-Agnostic Control</a>. ICML</li>
+<li>Chen et al. (2022). <a href="https://arxiv.org/abs/2206.08686">Towards Human-Level Bimanual Dexterous Manipulation with Reinforcement Learning</a> (Bi-DexHands). NeurIPS Datasets &#x26; Benchmarks</li>
+<li>Yu et al. (2022). <a href="https://arxiv.org/abs/2103.01955">The Surprising Effectiveness of PPO in Cooperative, Multi-Agent Games</a> (MAPPO). NeurIPS</li>
+<li>Tavakoli, Pardo, Kormushev (2018). <a href="https://arxiv.org/abs/1711.08946">Action Branching Architectures for Deep Reinforcement Learning</a>. AAAI</li>
+<li>van Seijen et al. (2017). <a href="https://arxiv.org/abs/1706.04208">Hybrid Reward Architecture for Reinforcement Learning</a>. NeurIPS</li>
+</ul>
+</section>
+</div>
+<div class="notes-editor" hidden data-path="content/study/robot-hand-skill-chaining-rl-problems/index.ko.md" data-notes data-pagefind-ignore data-astro-cid-krmc5xkp><button type="button" class="ne-open" data-astro-cid-krmc5xkp>내 생각 쓰기</button><form class="ne-form" hidden data-astro-cid-krmc5xkp><textarea rows="8" aria-label="내 생각 (markdown)" placeholder="markdown 으로 쓰기" data-astro-cid-krmc5xkp></textarea><div class="ne-actions" data-astro-cid-krmc5xkp><button type="submit" data-astro-cid-krmc5xkp>저장</button><button type="button" class="ne-delete" data-astro-cid-krmc5xkp>지우기</button><button type="button" class="ne-cancel" data-astro-cid-krmc5xkp>취소</button><span class="ne-status" role="status" data-astro-cid-krmc5xkp></span></div></form></div><div class="post-admin" hidden data-dir="content/study/robot-hand-skill-chaining-rl-problems" data-lang="ko" data-incoming="[]" data-relations="[{&quot;from&quot;:&quot;content/study/robot-hand-skill-chaining-rl-problems&quot;,&quot;target&quot;:&quot;robot-hand-pipette-rl-lessons&quot;,&quot;label&quot;:&quot;확장&quot;,&quot;title&quot;:&quot;로봇 손으로 피펫 버튼 누르기: 강화학습 기법과 배운 점&quot;},{&quot;from&quot;:&quot;content/study/robot-hand-skill-chaining-rl-problems&quot;,&quot;target&quot;:&quot;recoverychaining-learning-local-recovery-policies-for&quot;,&quot;label&quot;:&quot;관련&quot;,&quot;title&quot;:&quot;RecoveryChaining: Learning Local Recovery Policies for Robust Manipulation&quot;},{&quot;from&quot;:&quot;content/study/robot-hand-skill-chaining-rl-problems&quot;,&quot;target&quot;:&quot;sequential-dexterity-chaining-dexterous-policies-for&quot;,&quot;label&quot;:&quot;관련&quot;,&quot;title&quot;:&quot;Sequential Dexterity: Chaining Dexterous Policies for Long-Horizon Manipulation&quot;},{&quot;from&quot;:&quot;content/study/robot-hand-skill-chaining-rl-problems&quot;,&quot;target&quot;:&quot;messi-multi-expert-soccer-skill-integration&quot;,&quot;label&quot;:&quot;관련&quot;,&quot;title&quot;:&quot;MESSI: Multi-Expert Soccer Skill Integration for Physics-Based Character Control&quot;}]" data-pagefind-ignore data-astro-cid-krmc5xkp></div></div><nav class="toc" aria-labelledby="toc-h" data-pagefind-ignore data-astro-cid-krmc5xkp><h2 id="toc-h" data-astro-cid-krmc5xkp>목차</h2><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#s0" data-astro-cid-krmc5xkp>00 문제 세 가지 한눈에</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s1" data-astro-cid-krmc5xkp>01 한 손을 여러 정책이 나눠 쓸 때</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-1" data-astro-cid-krmc5xkp>왜 어려운가</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-2" data-astro-cid-krmc5xkp>선택지 네 가지</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s2" data-astro-cid-krmc5xkp>02 실패했을 때의 복구 스킬</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-3" data-astro-cid-krmc5xkp>피펫에 맞춘 복구 레시피 (제안)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s3" data-astro-cid-krmc5xkp>03 도미노 재학습 끊기: 스킬 사이의 계약</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-4" data-astro-cid-krmc5xkp>계약을 만드는 다섯 단계 (제안)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s4" data-astro-cid-krmc5xkp>04 피펫 체인에 적용하는 순서</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s5" data-astro-cid-krmc5xkp>05 한 줄 요약</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#refs" data-astro-cid-krmc5xkp>📚 참고 문헌</a></li></ol></nav></div></article><aside class="after wrap" data-pagefind-ignore data-astro-cid-krmc5xkp><section aria-labelledby="links-h" data-astro-cid-krmc5xkp><h2 id="links-h" data-astro-cid-krmc5xkp>연결된 글</h2><ul class="links" data-astro-cid-krmc5xkp><li data-type="study" data-astro-cid-krmc5xkp><span class="rel" data-astro-cid-krmc5xkp>확장</span><a href="/ko/study/robot-hand-pipette-rl-lessons/" data-astro-cid-krmc5xkp>로봇 손으로 피펫 버튼 누르기: 강화학습 기법과 배운 점</a></li><li data-type="paper" data-astro-cid-krmc5xkp><span class="rel" data-astro-cid-krmc5xkp>관련</span><a href="/ko/papers/recoverychaining-learning-local-recovery-policies-for/" data-astro-cid-krmc5xkp>RecoveryChaining: Learning Local Recovery Policies for Robust Manipulation</a></li><li data-type="paper" data-astro-cid-krmc5xkp><span class="rel" data-astro-cid-krmc5xkp>관련</span><a href="/ko/papers/sequential-dexterity-chaining-dexterous-policies-for/" data-astro-cid-krmc5xkp>Sequential Dexterity: Chaining Dexterous Policies for Long-Horizon Manipulation</a></li><li data-type="paper" data-astro-cid-krmc5xkp><span class="rel" data-astro-cid-krmc5xkp>관련</span><a href="/ko/papers/messi-multi-expert-soccer-skill-integration/" data-astro-cid-krmc5xkp>MESSI: Multi-Expert Soccer Skill Integration for Physics-Based Character Control</a></li></ul></section><section aria-labelledby="related-h" data-astro-cid-krmc5xkp><h2 id="related-h" data-astro-cid-krmc5xkp>같은 태그의 글</h2><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-07" data-astro-cid-gc2g3jd6>2026년 12월 7일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/cross-embodiment-dexterous-grasping-with-reinforcement/" data-astro-cid-gc2g3jd6>Cross-Embodiment Dexterous Grasping with Reinforcement Learning</a></h3><p class="summary" data-astro-cid-gc2g3jd6>사람 손 자세의 eigengrasp 를 공통 행동으로 내고 손별 리타기팅 MLP 로 관절 목표로 바꾸며, 관측은 손끝·손바닥 위치만 쓰는 하나의 RL 집기 정책(CrossDex). 학습 손 4종에서 YCB 45종 평균 80%, 처음 보는 손 2종에서 zero-shot 35% 이고, 새 손 미세조정의 출발점으로 처음부터 학습보다 크게 낫다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/imitation-learning/" title="method/imitation-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>모방학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/training/distillation/" title="method/training/distillation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>학습</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>지식 증류</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-07" data-astro-cid-gc2g3jd6>2026년 12월 7일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/dq-flow-depth-supervised-query-flow/" data-astro-cid-gc2g3jd6>DQ-Flow: Depth-Supervised Query Flow Matching for Humanoid Whole-Body Loco-Manipulation</a></h3><p class="summary" data-astro-cid-gc2g3jd6>27자유도 휴머노이드의 전신 이동·조작에서, 머리 RGB 한 장과 고유감각으로 하위 제어기용 참조 궤적을 만드는 flow-matching 정책이다. 학습 때만 쓰는 깊이 예측과 깊이·행동 쿼리를 더해 작업 4개 엄격 성공을 45% 에서 76% 로 올리고, 깊이는 집기를, 쿼리는 집은 뒤 단계 진행을 돕는다는 것을 단계별로 보인다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/imitation-learning/" title="method/imitation-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>모방학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/humanoid/" title="domain/robotics/humanoid" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>휴머노이드</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/locomotion/" title="domain/robotics/locomotion" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>보행·이동</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-07" data-astro-cid-gc2g3jd6>2026년 12월 7일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/grasp-to-act-dexterous-grasping-for/" data-astro-cid-gc2g3jd6>Grasp to Act: Dexterous Grasping for Tool Use in Dynamic Settings</a></h3><p class="summary" data-astro-cid-gc2g3jd6>망치질·톱질처럼 잡은 뒤 큰 힘이 걸리는 도구 사용에서, 사람 시연 손목 주변에 쥐기를 샘플하고 12방향 외력 시험으로 골라 시작한 뒤, 손목은 시연 궤적을 재생하고 RL 이 손가락 관절 잔차만 고쳐 미끄러짐을 막는다. LEAP 손으로 5작업 시뮬·실물에서 미끄러짐이 가장 작고 작업 완료율이 가장 높다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>시뮬레이션-실제 전이</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/simulation/physics-simulation/" title="method/simulation/physics-simulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>시뮬레이션</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>물리 시뮬레이션</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-07" data-astro-cid-gc2g3jd6>2026년 12월 7일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/in-hand-manipulation-of-articulated-tools/" data-astro-cid-gc2g3jd6>In-Hand Manipulation of Articulated Tools with Dexterous Robot Hands with Sim-to-Real Transfer</a></h3><p class="summary" data-astro-cid-gc2g3jd6>Inspire 손이 집게·펜치·복강경 기구 같은 관절 도구를 쥔 채 열고 닫는다. 랜덤 워크 외력 교란으로 시뮬 교사를 학습해 고유감각 학생으로 증류하고, 실물에서는 학생 임베딩이 촉각·모터 토크를 cross-attention 으로 조회하는 CATFA 를 성공 롤아웃 50개 미만으로 학습해 5도구 모두 100% 성공(도구당 약 10회)을 낸다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>시뮬레이션-실제 전이</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/training/distillation/" title="method/training/distillation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>학습</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>지식 증류</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/imitation-learning/" title="method/imitation-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>모방학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li></ul></div></article></section></aside></main><footer class="wrap" data-astro-cid-hkbrpulz><p class="site-footer" data-astro-cid-hkbrpulz>Tech Blog</p></footer><dialog class="search" aria-label="글 검색" data-unavailable="검색 색인은 사이트를 빌드할 때 만들어집니다. npm run build 후 npm run preview 에서 확인하세요." data-astro-cid-ac66eqjo><div class="search-head" data-astro-cid-ac66eqjo><h2 data-astro-cid-ac66eqjo>글 검색</h2><button type="button" class="close" data-search-close data-astro-cid-ac66eqjo>닫기</button></div><div id="pagefind" class="search-body" data-astro-cid-ac66eqjo></div></dialog><script type="module">var e=document.querySelector(`dialog.search`),t=e.querySelector(`#pagefind`),n=!1;async function r(){if(!n){n=!0;try{let e=document.createElement(`link`);e.rel=`stylesheet`,e.href=`/pagefind/pagefind-ui.css`,document.head.append(e),await new Promise((e,t)=>{let n=document.createElement(`script`);n.src=`/pagefind/pagefind-ui.js`,n.onload=()=>e(),n.onerror=()=>t(Error(`pagefind missing`)),document.head.append(n)}),new PagefindUI({element:t,showSubResults:!0,showImages:!1,autofocus:!0})}catch{t.textContent=e.dataset.unavailable??``}}}function i(){e.showModal(),r(),t.querySelector(`input`)?.focus()}document.querySelectorAll(`[data-search-open]`).forEach(e=>e.addEventListener(`click`,i)),e.querySelector(`[data-search-close]`).addEventListener(`click`,()=>e.close()),e.addEventListener(`click`,t=>{t.target===e&&e.close()}),document.addEventListener(`keydown`,t=>{let n=t.target.tagName;e.open||n===`INPUT`||n===`TEXTAREA`||(t.key===`/`||(t.metaKey||t.ctrlKey)&&t.key.toLowerCase()===`k`)&&(t.preventDefault(),i())});</script></body></html><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_0_lang.C9cTWiA5.js"></script><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_1_lang.BhCYdHk-.js"></script>
