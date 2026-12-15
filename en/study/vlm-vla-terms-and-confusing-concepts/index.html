@@ -1,0 +1,1108 @@
+<!DOCTYPE html><html lang="en" data-astro-cid-hkbrpulz><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VLM and VLA: Terms and Commonly Confused Concepts | Tech Blog</title><meta name="description" content="Questions and answers on why VLMs read text well but locate objects only coarsely (the adapter only matches widths; position is in the vectors but the exit that speaks coordinates as digits is weak), and how VLAs get past that (continuous outputs from an action head, robot data, proprioception, closed loop). It covers the structure of pi0.5 (MoT, one-way attention, flow matching, FAST, knowledge insulation), common misconceptions, a glossary and lab numbers rerun with Qwen2.5-VL-7B."><meta property="og:title" content="VLM and VLA: Terms and Commonly Confused Concepts"><meta property="og:description" content="Questions and answers on why VLMs read text well but locate objects only coarsely (the adapter only matches widths; position is in the vectors but the exit that speaks coordinates as digits is weak), and how VLAs get past that (continuous outputs from an action head, robot data, proprioception, closed loop). It covers the structure of pi0.5 (MoT, one-way attention, flow matching, FAST, knowledge insulation), common misconceptions, a glossary and lab numbers rerun with Qwen2.5-VL-7B."><meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e131b" media="(prefers-color-scheme: dark)"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" hreflang="ko" href="/ko/study/vlm-vla-terms-and-confusing-concepts/"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"><script>
+      // 깜빡임 방지: 렌더 전에 테마 결정 (저장값 > 시스템 설정)
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {}
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.BJamWqg3.css"><style>.tagpath[data-astro-cid-jjfiepte]{font-size:var(--step--1);color:var(--ink-3);flex-wrap:wrap;align-items:baseline;gap:0 .3em;line-height:1.6;text-decoration:none;display:inline-flex}.leaf[data-astro-cid-jjfiepte]{color:var(--ink-2);font-weight:500}.sep[data-astro-cid-jjfiepte]{opacity:.55}.tagpath[data-astro-cid-jjfiepte]:hover .leaf[data-astro-cid-jjfiepte]{color:var(--ink);text-underline-offset:.2em;text-decoration:underline}.row[data-astro-cid-gc2g3jd6]{border-top:1px solid var(--rule);grid-template-columns:8.5rem 1fr;gap:.25rem 1.5rem;padding-block:1.6rem;display:grid}.meta[data-astro-cid-gc2g3jd6]{font-size:var(--step--1);color:var(--ink-3);font-variant-numeric:tabular-nums;flex-direction:column;gap:.15rem;padding-top:.3rem;display:flex}.type[data-astro-cid-gc2g3jd6]{color:var(--type);align-items:center;gap:.45rem;font-weight:600;display:inline-flex}.type[data-astro-cid-gc2g3jd6]:before{content:"";background:var(--type);border-radius:2px;width:.5rem;height:.5rem}.pending[data-astro-cid-gc2g3jd6]{color:var(--ink-3);align-self:flex-start;font-size:.75rem}.draft[data-astro-cid-gc2g3jd6]{border:1px dashed var(--rule-strong);border-radius:4px;align-self:flex-start;margin-top:.3rem;padding:0 .4rem;font-size:.75rem}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-2);margin:0;font-weight:600;line-height:1.35}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]{background-image:linear-gradient(var(--type), var(--type));background-position:0 100%;background-repeat:no-repeat;background-size:0 2px;text-decoration:none;transition:background-size .2s}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:hover,.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:focus-visible{background-size:100% 2px}.summary[data-astro-cid-gc2g3jd6]{max-width:62ch;color:var(--ink-2);margin:.45rem 0 0}.tags[data-astro-cid-gc2g3jd6]{flex-wrap:wrap;gap:.1rem 1.1rem;margin:.6rem 0 0;padding:0;list-style:none;display:flex}@media (width<=640px){.row[data-astro-cid-gc2g3jd6]{grid-template-columns:1fr;padding-block:1.25rem}.meta[data-astro-cid-gc2g3jd6]{flex-flow:wrap;gap:.75rem;padding-top:0}.draft[data-astro-cid-gc2g3jd6]{margin-top:0}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-1)}}
+</style><link rel="stylesheet" href="/_astro/_slug_.y0bcMRw3.css"></head><body data-astro-cid-hkbrpulz><a class="skip" href="#main" data-astro-cid-hkbrpulz>Skip to content</a><header class="site-header wrap" data-astro-cid-nen7h5rs><a class="wordmark" href="/en/" translate="no" data-astro-cid-nen7h5rs>Tech Blog</a><nav class="nav" aria-label="Main" data-astro-cid-nen7h5rs><ul data-astro-cid-nen7h5rs><li data-type="paper" data-astro-cid-nen7h5rs><a href="/en/papers/" data-astro-cid-nen7h5rs>Papers</a></li><li data-type="study" data-astro-cid-nen7h5rs><a href="/en/study/" aria-current="page" data-astro-cid-nen7h5rs>Study</a></li><li data-type="dev" data-astro-cid-nen7h5rs><a href="/en/dev/" data-astro-cid-nen7h5rs>Dev</a></li><li data-type="clip" data-astro-cid-nen7h5rs><a href="/en/clips/" data-astro-cid-nen7h5rs>Clips</a></li><li data-astro-cid-nen7h5rs><a href="/en/graph/" data-astro-cid-nen7h5rs>Graph</a></li><li data-astro-cid-nen7h5rs><a href="/en/tags/" data-astro-cid-nen7h5rs>Tags</a></li></ul></nav><div class="tools" data-astro-cid-nen7h5rs><button class="icon-btn" type="button" data-search-open aria-label="Search" aria-keyshortcuts="/" data-astro-cid-nen7h5rs><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg></button><a class="lang" href="/ko/study/vlm-vla-terms-and-confusing-concepts/" hreflang="ko" aria-label="Read in Korean" data-astro-cid-nen7h5rs>한국어</a><button class="icon-btn" type="button" data-theme-toggle data-label-light="Switch to light mode" data-label-dark="Switch to dark mode" aria-label="Switch to dark mode" data-astro-cid-nen7h5rs><svg class="sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg><svg class="moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" data-astro-cid-nen7h5rs></path></svg></button></div></header><script type="module">var e=document.querySelector(`[data-theme-toggle]`),t=document.documentElement,n=()=>{let n=t.dataset.theme===`dark`;document.querySelectorAll(`meta[name="theme-color"]`).forEach(e=>{e.setAttribute(`content`,n?`#0e131b`:`#f4f6f9`),e.removeAttribute(`media`)}),e.setAttribute(`aria-label`,(n?e.dataset.labelLight:e.dataset.labelDark)??``),e.setAttribute(`aria-pressed`,String(n))};n(),e.addEventListener(`click`,()=>{t.dataset.theme=t.dataset.theme===`dark`?`light`:`dark`;try{localStorage.setItem(`theme`,t.dataset.theme)}catch{}n()});</script><main id="main" data-astro-cid-hkbrpulz><article class="post wrap" data-type="study" data-pagefind-body data-astro-cid-krmc5xkp><header class="head" data-astro-cid-krmc5xkp><div class="meta" data-astro-cid-krmc5xkp><a class="type" href="/en/study/" data-pagefind-ignore data-astro-cid-krmc5xkp>Study</a><time datetime="2026-12-15" data-astro-cid-krmc5xkp>Dec 15, 2026</time></div><h1 data-astro-cid-krmc5xkp>VLM and VLA: Terms and Commonly Confused Concepts</h1><p class="summary" data-astro-cid-krmc5xkp>Questions and answers on why VLMs read text well but locate objects only coarsely (the adapter only matches widths; position is in the vectors but the exit that speaks coordinates as digits is weak), and how VLAs get past that (continuous outputs from an action head, robot data, proprioception, closed loop). It covers the structure of pi0.5 (MoT, one-way attention, flow matching, FAST, knowledge insulation), common misconceptions, a glossary and lab numbers rerun with Qwen2.5-VL-7B.</p><ul class="tags" data-pagefind-ignore data-astro-cid-krmc5xkp><li data-astro-cid-krmc5xkp><a class="tagpath" href="/en/tags/method/architecture/vision-language-action/" title="method/architecture/vision-language-action" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Method</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="parent" data-astro-cid-jjfiepte>Architecture</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Vision-Language-Action (VLA)</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/en/tags/domain/multimodal/" title="domain/multimodal" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Field</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Multimodal</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/en/tags/method/flow-matching/" title="method/flow-matching" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Method</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Flow Matching</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/en/tags/method/architecture/mixture-of-transformers/" title="method/architecture/mixture-of-transformers" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Method</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="parent" data-astro-cid-jjfiepte>Architecture</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Mixture of Transformers (MoT)</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/en/tags/domain/robotics/" title="domain/robotics" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Field</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Robotics</span></a></li></ul><div class="tags-editor" hidden data-dir="content/study/vlm-vla-terms-and-confusing-concepts" data-pagefind-ignore data-astro-cid-krmc5xkp></div></header><div class="columns" data-astro-cid-krmc5xkp><div class="prose" data-astro-cid-krmc5xkp><p class="note" data-astro-cid-krmc5xkp>Machine-translated from the Korean original.</p><details class="toc-inline" data-pagefind-ignore data-astro-cid-krmc5xkp><summary data-astro-cid-krmc5xkp>Contents</summary><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#1-the-whole-story-on-one-page" data-astro-cid-krmc5xkp>1. The whole story on one page</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#2-easily-confused-points-question--answer" data-astro-cid-krmc5xkp>2. Easily confused points (question → answer)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-2--section-1-lab-03" data-astro-cid-krmc5xkp>Week 2 · Section 1 (Lab 0–3)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-2--section-2-lab-46" data-astro-cid-krmc5xkp>Week 2 · Section 2 (Lab 4–6)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-3--section-3-lab-12" data-astro-cid-krmc5xkp>Week 3 · Section 3 (Lab 1–2)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-3--section-4-lab-34" data-astro-cid-krmc5xkp>Week 3 · Section 4 (Lab 3–4)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#3-common-misconceptions-corrected" data-astro-cid-krmc5xkp>3. Common misconceptions, corrected</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#4-glossary" data-astro-cid-krmc5xkp>4. Glossary</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#structure-and-parts" data-astro-cid-krmc5xkp>Structure and parts</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#position-and-indices" data-astro-cid-krmc5xkp>Position and indices</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#inspection-tools" data-astro-cid-krmc5xkp>Inspection tools</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#cost" data-astro-cid-krmc5xkp>Cost</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#training-and-generation" data-astro-cid-krmc5xkp>Training and generation</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#model-names" data-astro-cid-krmc5xkp>Model names</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#5-numbers-cheat-sheet-7b-measurements--week-3-lab-runs" data-astro-cid-krmc5xkp>5. Numbers cheat sheet (7B measurements + Week 3 lab runs)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-2" data-astro-cid-krmc5xkp>Week 2</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-3" data-astro-cid-krmc5xkp>Week 3</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#6-to-verify" data-astro-cid-krmc5xkp>6. To verify</a></li></ol></details><p>This note collects the concepts that confused me while studying VLMs (Vision-Language Models) and VLAs (Vision-Language-Action models), written as questions and answers, with a glossary and a numbers cheat sheet at the end. Week 2 covers the inside of a VLM: how images become tokens, position information, OCR and attention. Week 3 covers VLAs: the structure of π0.5, RLDX-1 and DreamZero, flow matching and knowledge insulation.</p>
+<p><strong>Before reading</strong></p>
+<ul>
+<li>The numbers come from rerunning the study group’s lab notebooks with Qwen2.5-VL-<strong>7B</strong>. The notebook commentary is based on 3B, so some results differ, and those places are marked.</li>
+<li>Labels such as “Lab 1-4” are lab numbers. The lab materials themselves are not included here, so read the numbers as a record of “this is what this run produced”. Some experiments have small samples (e.g. N=33).</li>
+<li>Places written from memory that still need checking against the source are marked <strong>(to verify)</strong> and collected at the end.</li>
+</ul>
+<h2 id="1-the-whole-story-on-one-page">1. The whole story on one page</h2>
+<p><strong>Week 2 question</strong>: why does a VLM read text well but point to locations poorly?</p>
+<p><strong>Week 2 answer</strong></p>
+<ol>
+<li>The image is cut into 14px patches, passed through the ViT, and merged 2×2 into <strong>28px grid tokens</strong>. The adapter matches their size and inserts them between the words.</li>
+<li>As the <strong>content</strong> of those tokens passes through the LLM layers, it moves into a space where it <strong>can be read as words</strong> (logit lens). That is why OCR (reading text) works well.</li>
+<li><strong>Position</strong> is in the vector, but it is <strong>coarse</strong> (an error of 1–2 tokens). It gets weaker still because the coordinates must be <strong>spoken as digit tokens</strong>. It is especially bad outside the training distribution (simple shapes).</li>
+</ol>
+<p><strong>Week 3 question</strong>: if the model does not know positions well, how does a VLA grab a cup handle?
+= How does information inside the model come out as an action?</p>
+<p><strong>Week 3 answer</strong>: what was weak was not the position information itself but <strong>“the exit that writes coordinates as text”</strong> and <strong>“the training objective of a general VLM”</strong>.</p>
+<ul>
+<li>A VLA does not speak in text. It <strong>reads the vectors directly and produces continuous actions</strong> (H1).</li>
+<li><strong>Training on robot data</strong> makes the vectors themselves carry position more precisely (H2, the central one).</li>
+<li>The robot’s <strong>state (proprio) and fixed cameras</strong> add precision too (H3). They are also a weakness.</li>
+<li>A <strong>closed loop</strong> (look again and decide again at every chunk) corrects errors (H4, partly).</li>
+</ul>
+<hr>
+<h2 id="2-easily-confused-points-question--answer">2. Easily confused points (question → answer)</h2>
+<h3 id="week-2--section-1-lab-03">Week 2 · Section 1 (Lab 0–3)</h3>
+<p><strong>Q. Doesn’t the adapter “move the image into language space” and make it word-like?</strong></p>
+<ul>
+<li>No. The adapter is a <strong>plug adapter</strong>, not a translator.
+<ul>
+<li>The ViT outputs 5,120-dimensional vectors and the LLM takes 3,584-dimensional vectors. The adapter matches the dimension.</li>
+</ul>
+</li>
+<li>The adapter has <strong>only one</strong> training objective: “help the LLM predict the next word”. There is no objective like “place this vector next to the word stop”.
+<ul>
+<li>So in practice image tokens are <strong>not close to any word</strong>. The cosine to the nearest word is 0.076, and a random vector gets 0.074.</li>
+</ul>
+</li>
+<li>Then how does the LLM read them? The LLM was trained together with the adapter and learned <strong>how to read “the way this adapter writes”</strong>. It is an agreement between the two.
+<ul>
+<li>That is why swapping in a random adapter makes the LLM fail to read and hallucinate, even though the ViT information still goes in (Lab 1-4).</li>
+</ul>
+</li>
+<li>Where does the meaning come from? The <strong>ViT</strong> already holds the content (what is there). It becomes readable as words in the <strong>last layers of the LLM</strong> (Lab 2).</li>
+<li><strong>In one line</strong>: the ViT holds the content, the adapter matches the size, and the LLM makes it readable as words as it passes through the layers.</li>
+</ul>
+<p><strong>Q. So each adapter is paired with one LLM? Can’t you swap adapters between Claude and Gemini?</strong></p>
+<ul>
+<li>Right. <strong>ViT – adapter – LLM is a pair trained together</strong>. Even if the dimensions happen to match, a different LLM cannot read it (the same situation as a random adapter).
+<ul>
+<li>The pairing also extends to the ViT side. Swapping the vision encoder also means retraining the adapter.</li>
+</ul>
+</li>
+<li>“You can’t swap them” is less accurate than <strong>“plugging in is not enough; the connector must be retrained”</strong>. The adapter is 0.6% of the LLM, so this is far cheaper than building the whole thing again.</li>
+<li>The structure is simple (one MLP), but besides matching dimensions it does <strong>“translate into a format that this LLM can read”</strong>. That format only comes from training.</li>
+</ul>
+<p><strong>Q. Can robot actions also go through an adapter into something like Claude? Is that why it is called a VLA?</strong></p>
+<ul>
+<li>The direction is right. But <strong>actions are outputs, not inputs</strong>.
+<ul>
+<li>You need an output part (<strong>action head</strong>) that turns the LLM’s hidden state into joint values, and it is also a trained pair.</li>
+<li>Claude and Gemini, used only through an API, expose no internal vectors, so you cannot attach one.</li>
+</ul>
+</li>
+<li>A model where vision, language and action are <strong>bundled into one model and trained together</strong> is called a VLA. Taking text instructions from an LLM and passing them to a separately built controller is usually not called a VLA.</li>
+</ul>
+<p><strong>Q. Like audio models, can the same method be used for robot joint actions?</strong></p>
+<ul>
+<li>Audio enters the same way as images: cut into short pieces → encoder → adapter → insert between words.</li>
+<li>For robots, inputs and outputs need to be considered separately.
+<ul>
+<li><strong>Input</strong> (state such as joint angles and force sensors): the same method works as is.</li>
+<li><strong>Output</strong> (joint actions): different. The LLM outputs word probabilities, but joint commands are continuous values. There are two ways.
+<ul>
+<li>Make it speak number tokens: the same approach as the bbox in Lab 4, with the same limits (precision, training distribution).</li>
+<li>Attach a separate action head: output continuous values directly from the hidden state. The topic of Week 3.</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>Four takeaways from Week 2
+<ol>
+<li><strong>Pairing</strong>: replacing a part means retraining the connector (Lab 1-4).</li>
+<li><strong>Data</strong>: image–text pairs are plentiful, but robot observation–action pairs are far fewer. The training distribution decides performance (Lab 4).</li>
+<li><strong>Information that is hard to put in words</strong>: non-word information such as position gets coarse in language space. Joint angles, forces and velocities are the same kind.</li>
+<li><strong>Token count = latency</strong>: on a robot this is the control period (Lab 1-6, 6-3).</li>
+</ol>
+</li>
+</ul>
+<p><strong>Q. Why not freeze the LLM and rebuild only the adapter and ViT for robots?</strong></p>
+<ul>
+<li><strong>Half of it works</strong>: “reading” actions. Feeding joint trajectories through an encoder + adapter gives a model that describes them in words, like “picking up a cup”. Freezing the LLM and training only the adapter is in fact the first stage used when building a VLM.</li>
+<li><strong>The other half is the Week 3 topic</strong>: “producing” actions.
+<ul>
+<li>A separate output part (action head) is needed.</li>
+<li>There is no guarantee that the frozen LLM’s hidden state holds the information needed for precise joint values. It is the same worry as coarse position.</li>
+</ul>
+</li>
+<li>There are three real options, and they are what Week 3 Lab 4 compares.
+<ol>
+<li>Freeze the LLM, train only the head → keeps language, but limited actions</li>
+<li>Train the LLM too → better actions, but it may forget what it knew</li>
+<li>Something in between (train only part, block the training signal = knowledge insulation)</li>
+</ol>
+</li>
+</ul>
+<p><strong>Q. Is “position information” not semantic data?</strong></p>
+<ul>
+<li>Position at the level of “left/right” is answered well (accuracy 1.00). What fails is <strong>precise coordinates</strong>.</li>
+<li>So it is more accurate to split it as <strong>“coarse vs precise position”</strong> than “semantic vs position”.</li>
+</ul>
+<p><strong>Q. Would an ideal adapter find positions well?</strong></p>
+<ul>
+<li>The adapter alone cannot. It did not erase position, and it cannot create precision that is not in the ViT output.</li>
+<li>Three candidate bottlenecks: ① resolution of the representation ② an output that must speak coordinates as digit tokens ③ too little coordinate training data. ② and ③ are what a VLA solves with an action head.</li>
+</ul>
+<p><strong>Q. Doesn’t shuffling the order of image tokens break position?</strong></p>
+<ul>
+<li>Shuffling <strong>after</strong> the ViT keeps 1.00. Shuffling <strong>before</strong> the ViT drops it to 0.55.</li>
+<li>This is because the ViT <strong>has already engraved “I am on the left” into the vector content</strong>.</li>
+</ul>
+<p><strong>Q. What if every pixel became a token?</strong></p>
+<ul>
+<li>A 336×448 image would be 150,528 tokens, 784× the current count. The number of pairs attention compares grows about 610,000×.</li>
+<li>Position would not improve from that alone either. The detail inside one token is already held in its 3,584 channels, so grid size is not the only limit.</li>
+</ul>
+<p><strong>Q. What is the logit lens?</strong></p>
+<ul>
+<li>An LLM normally takes the vector from the <strong>last layer</strong>, compares it against the vocabulary (lm_head) and picks the “next word”.</li>
+<li>The logit lens does the same thing early, <strong>at intermediate layers and at image-token positions</strong>. It is a tool for peeking at “which word is this vector closest to at this layer?”.</li>
+<li>Caution: it is only a peek. The vectors stay continuous all the way through.</li>
+<li>7B result: it was <strong>not</strong> “gradually, toward the later layers” as the notebook commentary says. ROBOT ranked 13,279th at L24 and 2nd at L28. In the middle layers the rank goes up and down.</li>
+<li>The model even knows a sign is upside down. “upside” appears in the cell next to the sign in a street photo.</li>
+</ul>
+<p><strong>Q. Isn’t failing to locate the same as when OCR breaks down?</strong></p>
+<ul>
+<li><strong>No.</strong>
+<ul>
+<li>OCR breaks down because the input lacks information, and <strong>raising the resolution fixes it</strong>.</li>
+<li>Position fails even when the object is large enough. The same 7B gets IoU 0.86 on complex real photos but 0.16 on simple shapes.</li>
+</ul>
+</li>
+<li>Where OCR breaks: font sizes of 8–10px (about 1/3 of a token side). Random strings: 10px 7/10, 8px 2/10, 6px 0/10. Real words still get 8/10 at 8px (language knowledge helps).</li>
+</ul>
+<h3 id="week-2--section-2-lab-46">Week 2 · Section 2 (Lab 4–6)</h3>
+<p><strong>Q. Does position also have easy and hard difficulty levels?</strong></p>
+<ul>
+<li>It is <strong>not</strong> “easy image = good”. It is actually <strong>worse on easy images</strong>: IoU 0.16 on shape scenes, 0.86 on real photos.</li>
+<li>What separates them is not difficulty but the <strong>training data distribution</strong>. The model has seen many COCO-like photos and almost no simple shapes.</li>
+<li>Absolute position (0.79) came out lower than relative position (0.94). This is the opposite of the notebook commentary (“relative is harder”), but with N=33 the gap is about 5 questions. It is safer to read it as “this is what this run produced”.</li>
+<li>Conclusion: <strong>the error is not in the eyes but in the step that speaks what was seen as numbers.</strong></li>
+</ul>
+<p><strong>Q. In the attention map, which tokens look at the target?</strong></p>
+<ul>
+<li><strong>Question-word tokens</strong> look at the target’s position in the <strong>middle layers</strong> (5.3× relative to area).</li>
+<li>The <strong>last token</strong>’s attention does not point to the position well.</li>
+<li>Changing the question (sign → truck) moves the question word’s attention blob too.</li>
+<li><strong>Sink tokens</strong>: 5 cells that take about 20% of the image-side attention regardless of the question. They are background such as sky, corners and road.</li>
+<li>“Why the middle layers” is an <strong>interpretation</strong>, since the experiment does not show it directly.</li>
+</ul>
+<p><strong>Q. Is a token that gets a lot of attention an important token?</strong></p>
+<ul>
+<li>No. The sink cells get as much as 20% of the attention, yet they are background that people would not call important, and they stay the same when the question changes.</li>
+<li>The usual interpretation: a place to dump leftover attention, or a place that stores global summary information. It is the same phenomenon as the “first-token sink” from Week 1.</li>
+</ul>
+<p><strong>Q. Can the border image tokens be dropped?</strong></p>
+<ul>
+<li>What this experiment measures is whether the model <strong>knows the object is there</strong> (p(yes)). That is a different question from whether it gets the coordinates right (Lab 4).</li>
+<li>Objects in photos are concentrated in the center to begin with (center bias), because people put the subject in the middle. It is <strong>a property of the data, not of the model</strong>.</li>
+<li>When the object is at the <strong>edge</strong>, keeping only the center (dropping the border) collapses from 0.82 → 0.16. Selecting by question attention keeps 0.82 even with only 25% kept. Random selection holds up to 0.60.</li>
+<li>1/2 of the tokens → 0.42× prefill time (more than halved).</li>
+<li>Dropping tokens vs erasing pixels (6-4): erasing pixels first is worse (50%: 0.50 vs 0.42, 25%: 0.16 vs 0.08).</li>
+<li>Conclusion: <strong>“the border can be dropped” is an assumption about the data, not a property of the model.</strong></li>
+</ul>
+<h3 id="week-3--section-3-lab-12">Week 3 · Section 3 (Lab 1–2)</h3>
+<p><strong>Q. All three models started from a VLM, right?</strong></p>
+<ul>
+<li>No. <strong>DreamZero starts from a video generation model, not a VLM</strong>. So the question was written as “π0.5 and RLDX-1 start from VLMs that are weak at localization…”.</li>
+</ul>
+<p><strong>Q. Is H2, “robot data comes in and changes the representation, the way audio data gets attached”, a fair analogy?</strong></p>
+<ul>
+<li>The part about new data changing the representation is right.</li>
+<li>But audio is a case where <strong>a new input is added</strong>, while here <strong>the input is still the image and only the required output changes</strong>. “The representation of the same image became more precise” is more accurate.</li>
+</ul>
+<p><strong>Q. What is proprio?</strong></p>
+<ul>
+<li>Short for proprioception. The robot <strong>knows where its own hand is from joint sensors</strong>, not from cameras. It means the same as “state”.</li>
+</ul>
+<p><strong>Q. Is the point of Lab 1-1 “it is a VLA, but the action share is small = still VLM-like”?</strong></p>
+<ul>
+<li>“Little weight on action, mostly a pretrained model” is true for all three models.</li>
+<li>“Still VLM-like” holds <strong>only for π0.5</strong>. The action-side share: π0.5 <strong>12%</strong>, RLDX-1 <strong>34%</strong>, DreamZero <strong>0.4%</strong>. RLDX-1’s is quite large, and the rest of DreamZero is a video model, not a VLM.</li>
+<li>What the three questions aim to show: the numbers in a model’s name or its file size do not tell you the model. <strong>Count it part by part</strong> to see how much goes to actions.</li>
+</ul>
+<p><strong>Q. What is a TFLOP, and are 3.6 / 4.4 / 1,851 the same unit?</strong></p>
+<ul>
+<li>FLOP = one floating-point multiply or add. TFLOP = a trillion of them (T = tera). A unit that counts <strong>the amount of computation</strong>.</li>
+<li>How to say it: “teraflop”. The first time, spell it out once as “a teraflop, a trillion floating-point operations”.
+<ul>
+<li><strong>TFLOP</strong> (teraflop) = amount. “One inference takes 3.6 teraflops.”</li>
+<li><strong>TFLOP/s</strong> (teraflops per second) = speed. “An H100 does about 1,000 teraflops per second.”</li>
+<li>“Teraflops” on its own is often heard as a speed, so say “teraflops” for an amount and “teraflops per second” for a speed.</li>
+</ul>
+</li>
+<li>All three are TFLOP. 3.6 and 4.4 are similar, and <strong>1,851 is about 500× larger</strong>.</li>
+<li>Formula: <code>compute for one transformer pass ≈ 2 × number of parameters × number of tokens</code></li>
+<li>An H100 does about 1,000 TFLOP per second in theory → about 0.004 s for π0.5 and RLDX-1, about 1.9 s for DreamZero (4–6 s at a real efficiency of 30–50%, matching the paper’s 5.7 s).</li>
+<li>Why only DreamZero is large: every term in the formula is large. 16.2B parameters × 1,785 video tokens × 16 steps × 2 passes for CFG.</li>
+<li>The title “they differ by orders of 100×” is the notebook’s wording; the real gap is about 500×.</li>
+</ul>
+<p><strong>Q. So the cumulative speedups multiply to a final 38×?</strong></p>
+<ul>
+<li>Yes. But the numbers in the table are <strong>already multiplied cumulative values</strong>, so do not multiply them again.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Step</th><th>This step alone</th><th>Cumulative</th></tr></thead><tbody><tr><td>CFG parallel</td><td>×1.8</td><td>1.8×</td></tr><tr><td>DiT caching</td><td>×3.0</td><td>5.4×</td></tr><tr><td>Compilation + kernels</td><td>×2.7</td><td>14.8×</td></tr><tr><td>Quantization</td><td>×1.1</td><td>16.6×</td></tr><tr><td>Flash (4 steps → 1 step)</td><td>×2.3</td><td>38×</td></tr></tbody></table>
+<ul>
+<li>5.7 s ÷ 38 ≈ 150 ms. The “this step alone” column was derived by dividing the cumulative values; the paper’s table only gives cumulative values.</li>
+<li>Conclusion: model size and token count stay the same; <strong>what was cut is the number of steps</strong>.</li>
+</ul>
+<p><strong>Q. All three models use several cameras. Why?</strong></p>
+<ul>
+<li>Example hint: a wrist camera shows the object large and close to the hand, which takes away the burden of being more precise than the token grid.</li>
+</ul>
+<p><strong>Q. Each layer has two sets of weights, and different tokens use different weights?</strong></p>
+<ul>
+<li>Almost. The weights are split <strong>“by token type”, not “by token”</strong>.
+<ul>
+<li>Image, instruction and state tokens (prefix) → all use the VLM weights</li>
+<li>50 action tokens → all use the action expert weights</li>
+<li>Two types, so two sets of weights.</li>
+</ul>
+</li>
+<li>Order within one layer:
+<ol>
+<li>Each token makes Q, K, V with <strong>its own group’s weights</strong>. (separate)</li>
+<li>The Q, K, V of both groups are concatenated into one sequence and <strong>softmax attention is computed once</strong>. (the only place they meet)</li>
+<li>They split back into two groups and pass through the MLP with their own weights. (separate)</li>
+<li>Repeat for 18 layers.</li>
+</ol>
+</li>
+<li>They meet, but <strong>in one direction</strong>. Actions see the VLM tokens, and a mask blocks the VLM tokens from seeing actions.</li>
+<li>With different widths (VLM 2048, expert 1024), how do they fit into one attention? The number and size of attention heads (8 × 256) are set to match, so Q and K can be multiplied. <strong>(to verify)</strong>: these numbers are the openpi config written from memory.</li>
+</ul>
+<p><strong>Q. What does “each action expert layer reads the VLM K, V at the same depth” mean?</strong></p>
+<ul>
+<li>Why it is confusing: people picture the VLM and the action expert as <strong>two separate buildings</strong>. Then you wonder “which VLM floor does action floor 3 look at?”.</li>
+<li>In reality there is <strong>one building</strong>, and the two groups go through the same floors side by side.
+<ol>
+<li>The token sequence entering layer n is one sequence: <code>[VLM tokens | action tokens]</code>.</li>
+<li>Attention is computed once over that sequence.</li>
+<li>So the action tokens at layer n can only see the layer-n VLM tokens in the same sequence at that moment.</li>
+</ol>
+</li>
+<li>“Reads the same depth” is not a separate rule; it happens <strong>automatically because they pass through together in one sequence</strong>.</li>
+<li>Benefit: the action side receives, layer by layer, how the VLM vectors are refined at each layer. RLDX-1 does the opposite: it runs the VLM to the end and hands over only 64 summary tokens. (“Shallow layers = coarse information, deep layers = organized information” is a general tendency, not something the π0.5 paper showed directly.)</li>
+<li>Execution order: since the VLM cannot see actions, <strong>all 18 VLM layers are computed once first and K, V are stored per layer</strong> (prefix cache). The action expert goes up from layer 1 and at layer n reads the stored layer-n K, V. This store is reused across the 10 flow steps.</li>
+</ul>
+<p><strong>Q. What does “state as text, position as a single line” mean? What position is the position index?</strong></p>
+<ul>
+<li>Two different stories were bundled into one sentence, which caused the confusion. Current title: “Joint state goes in as text, and the token position index is a single line”.</li>
+<li><strong>① State as text</strong>: numbers such as joint angles are mapped to one of 256 bins (0–255), written as text like <code>State: 128 77 201 …</code>, and put into the prefix with the instruction.
+<ul>
+<li>π0 (the earlier model) turned the state into a vector as continuous values and fed it to the action side. π0.5 does the opposite and converts <strong>continuous values → text</strong>.</li>
+</ul>
+</li>
+<li><strong>② Position as a single line</strong>: here “position” is <strong>not the robot’s position but the token’s position index</strong>.
+<ul>
+<li>A transformer sees all tokens at once without order, so it needs a number saying “you are number such-and-such”.</li>
+<li>The index is attached to <strong>every input token</strong> (768 image tokens, instruction and state text, all in one line).</li>
+<li>Qwen2.5-VL (Week 2) gives image tokens three indices (time, row, column). π0.5’s Gemma has <strong>only one single-line index</strong>: 0, 1, 2, ….</li>
+<li>So in π0.5, “where the object is in the image” is not carried by the index. The only path is what the image encoder (SigLIP) <strong>engraves into the vector content</strong>. This is where Week 2 Lab 1-5’s “the ViT engraves position into the content” comes back.</li>
+</ul>
+</li>
+<li>① and ② are not cause and effect. The position index has nothing to do with the robot state.</li>
+</ul>
+<p><strong>Q. In flow matching, is the “predicted velocity” the joint velocity? What does an action chunk look like?</strong></p>
+<ul>
+<li>The “velocity” is <strong>not the speed at which the robot’s joints move</strong>. It is “<strong>which direction and how far</strong> to correct the noise toward the action”.
+<ol>
+<li>Fill the action slots with random numbers (noise).</li>
+<li>The action expert outputs “move each number this way by this much”. That is the “velocity”.</li>
+<li>Move by 1/10 in that direction.</li>
+<li>Repeat 10 times and the noise becomes an action.</li>
+</ol>
+</li>
+<li>Analogy: a sculptor hearing “carve a bit here” 10 times. What the model predicts is not the finished piece but the direction and amount to carve each time.</li>
+<li><strong>What gets carved?</strong> Not the state.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th></th><th>What it is</th><th>During refinement</th></tr></thead><tbody><tr><td>state (<code>State: 128 77 201 …</code>)</td><td>The robot’s current joint state. Input</td><td>Unchanged. Only read (reference material)</td></tr><tr><td>noise table (50 rows × joint columns)</td><td>A blank answer sheet filled with random numbers</td><td>This gets carved into the action chunk</td></tr></tbody></table>
+<ul>
+<li><strong>action chunk = one table of numbers</strong>
+<ul>
+<li>50 rows: future control steps (row 1 = the very next moment, row 50 = the furthest future)</li>
+<li>Columns: joints and gripper (e.g. 6–7 arm joints + 1 gripper)</li>
+<li>Cells: the target value that joint should reach at that step (continuous)</li>
+<li>The robot executes one row at a time from the top. At 50 Hz, 50 rows = 1 s.</li>
+</ul>
+</li>
+<li>Numeric example (made-up values): start 0.83, −1.20, 0.07 → after 3 steps 0.52, −0.61, 0.18 → after 10 steps 0.31, 0.35, 0.40 (a smooth trajectory)</li>
+<li>The state is read as <strong>integer text</strong> (128, 77), and the action is output as <strong>continuous values</strong> (0.31). Outputting text would run straight into Week 2’s digit-token precision problem.</li>
+<li>Correction: “making an image from noise” is not a specialty of the transformer but a property of <strong>the generative method called diffusion / flow matching</strong>. The transformer is just the network inside it that computes “which direction to correct”.</li>
+</ul>
+<p><strong>Q. Knowledge insulation in one line?</strong></p>
+<ul>
+<li>The action expert <strong>only reads</strong> the VLM. The training signal for learning actions does not flow into the VLM, so the VLM’s knowledge is preserved.</li>
+</ul>
+<p><strong>Q. What does the π0.5 attention mask figure mean?</strong></p>
+<ul>
+<li><strong>A rule table that sets “who can see whom”</strong>. It draws the earlier “one-direction attention” cell by cell.
+<ul>
+<li>Rows (query) = the side that looks; columns (key) = the side that is seen. Black cell = can see, white cell = cannot see.</li>
+<li>Token order: image 16 | instruction + state 9 | FAST 3 | action 8</li>
+</ul>
+</li>
+<li>② Rows 0–24 × columns 25–35 are white: the prefix cannot see FAST or actions. <strong>Information flows one way, prefix → action</strong>.</li>
+<li>③ Rows 28–35 × columns 25–27 are white: <strong>actions cannot see FAST</strong>. FAST is the same action written as text, i.e. the answer, so if it were visible the model could copy the answer without looking at the scene.</li>
+<li>In one line: actions are produced from the scene, instruction and state only. The answer written as text (FAST) is hidden.</li>
+</ul>
+<h3 id="week-3--section-4-lab-34">Week 3 · Section 4 (Lab 3–4)</h3>
+<p><strong>Q. What does it mean that regression (MSE) has “no noise and no time”?</strong></p>
+<ul>
+<li><strong>Noise</strong>: as you understood, it uses no noise. It takes the observation and outputs numbers directly.</li>
+<li><strong>Time</strong>: not wall-clock time but <strong>flow matching’s time t</strong>. Flow goes from t=0 (noise) → t=1 (action), correcting a little over several steps. MSE has no such stages: <strong>one computation and it is done</strong>.</li>
+</ul>
+<p><strong>Q. Does “in closed loop, MSE also arrives” mean the task is closed-loop?</strong></p>
+<ul>
+<li>It does not mean the task itself is closed-loop. The same policy is <strong>evaluated in two ways</strong>.
+<ul>
+<li><strong>Look at the first chunk only (open-loop)</strong>: execute one chunk and look only at the direction. MSE heads between the two goals.</li>
+<li><strong>Keep executing (closed-loop)</strong>: execute a chunk → observe again → repeat with the next chunk to the end, and check whether it arrived.</li>
+</ul>
+</li>
+<li>When executed continuously, MSE also first moves a little toward the middle, but then the fingertip ends up slightly off the exact center. When it observes again, <strong>the left–right symmetry is broken</strong>, so it heads to the nearer side. Hence arrival rates of MSE 0.62 and flow 0.57.</li>
+</ul>
+<p><strong>Q. Flow’s homework: what is RTC?</strong></p>
+<ul>
+<li>In the earlier experiment, flow draws new noise for each chunk, so it <strong>did not pick the same goal every time</strong> (it can switch goals midway). So a mechanism for consistency between chunks is needed.</li>
+<li><strong>RTC (real-time chunking)</strong>: when making the next chunk, freeze the leading part that is already committed for execution and fill in only the rest so that it continues from it. (Physical Intelligence, 2025) <strong>(to verify)</strong></li>
+</ul>
+<p><strong>Q. Is multimodal the image + language kind of multimodal?</strong></p>
+<ul>
+<li><strong>No.</strong> Here a mode is <strong>“a branch of correct answers”</strong>: the same situation has several correct answers (left hand/right hand, go around above/below).</li>
+<li>Human demonstrations are almost always multimodal. That is why π0, π0.5, RLDX-1 and DreamZero all use flow matching.</li>
+<li>It can also be solved by turning actions into tokens and sampling the next token, as FAST does (but it is slow).</li>
+<li>MSE going to the average is <strong>a property of the loss function, not of model size</strong>. With two correct answers, the answer that minimizes the sum of squared errors is their average.</li>
+</ul>
+<p><strong>Q. What is VQA?</strong></p>
+<ul>
+<li><strong>Visual Question Answering</strong>. A task where you give a picture and a question and get a text answer. Show a photo and ask “how many cats?” → “2”.</li>
+<li>It is the standard test of whether a VLM really understands images.</li>
+<li>In this toy, it answers a position cell, like “where is the red ?” → “x3 y5”.</li>
+<li>Still getting VQA right = the VLM <strong>has not forgotten what it knew</strong>.</li>
+</ul>
+<p><strong>Q. Does the knowledge insulation experiment compare (A)(B) × 5 = 10 conditions?</strong></p>
+<ul>
+<li><strong>No. Five.</strong> (checked against <code>KI_CONDS</code> in the notebook)
+<ul>
+<li>①–④ all start from <strong>(A) a VLM that learned only VQA</strong>.</li>
+<li>Only ⑤ starts from <strong>(B) a VQA + FAST VLM</strong>.</li>
+</ul>
+</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Method</th><th>Start</th><th>stop-grad</th><th>VQA co-train</th><th>FAST prediction</th><th>VLM freeze</th><th>VQA kept</th><th>Success</th></tr></thead><tbody><tr><td>① joint</td><td>(A)</td><td>–</td><td>–</td><td>–</td><td>–</td><td>0.00</td><td>0.90</td></tr><tr><td>② freeze</td><td>(A)</td><td>–</td><td>–</td><td>–</td><td>✓</td><td>1.00</td><td>0.04</td></tr><tr><td>③ joint + co-train</td><td>(A)</td><td>–</td><td>✓</td><td>–</td><td>–</td><td>1.00</td><td>0.85</td></tr><tr><td>④ KI</td><td>(A)</td><td>✓</td><td>✓</td><td>✓</td><td>–</td><td>1.00</td><td>0.75</td></tr><tr><td>⑤ π0.5 order</td><td><strong>(B)</strong></td><td>✓</td><td>✓</td><td>✓</td><td>–</td><td>1.00</td><td>0.85</td></tr></tbody></table>
+<ul>
+<li>①→④ add one variable at a time, and <strong>④ and ⑤ differ only in the starting VLM</strong> → the answer to “does learning FAST in advance change anything?”.</li>
+<li>Conclusion: opening everything (①) makes the VLM forget, and freezing (②) means it cannot learn actions. Mixing in VQA as review (③) or making it learn actions as FAST text (④⑤) keeps both.</li>
+<li><strong>Success rate alone does not reveal that the VLM is broken</strong> (①: success 0.90 but VQA 0.00). Fine-tuning the public π0.5 as is with openpi/LeRobot gives condition ① (the public code has no stop-gradient).</li>
+<li>H2 clue: ② freeze is a VLM that answers VQA perfectly, yet it could not learn actions. A representation that can say “where it is” is not directly usable for “going there”.</li>
+</ul>
+<p><strong>Q. What is co-training?</strong></p>
+<ul>
+<li>Training on a new task while <strong>also mixing in data from the original task</strong>. A kind of review.</li>
+<li>Analogy: if you keep solving math problems while learning English, you do not forget math.</li>
+<li>In this experiment each batch holds 128 robot action samples + 64 VQA samples, and the two losses are added for training (<code>if cotrain:</code> in the code).</li>
+</ul>
+<p><strong>Q. What are FAST tokens?</strong></p>
+<ul>
+<li>Robot actions (a table of continuous numbers) <strong>converted into text tokens a language model can use</strong>. A method from Physical Intelligence; FAST = Frequency-space Action Sequence Tokenization.</li>
+<li>Why it is needed: a VLM only knows “predict the next token”. It cannot use continuous values like 0.12 and −0.53 directly.</li>
+<li>The conversion <strong>(to verify)</strong>:
+<ol>
+<li>Turn the action chunk into <strong>frequency components</strong> (DCT). Split it into “large, slowly changing motion” and “small, fast jittery motion”. Similar to splitting music into low and high notes.</li>
+<li>Keep only the large components and round them to integers.</li>
+<li>Merge frequently occurring groups of integers into tokens, like words.</li>
+</ol>
+</li>
+<li><strong>It works both ways</strong>: action → tokens (encoding), tokens → action (decoding). Because of rounding, the decoded action is almost but not exactly the same as the original (lossy compression, like JPEG).</li>
+<li><strong>π0.5 does not produce its actual actions with FAST.</strong> (easy to get confused here)
+<ul>
+<li><strong>π0-FAST</strong>: generates FAST tokens one by one → decodes them to move the robot. Slow.</li>
+<li><strong>π0.5</strong>: uses FAST <strong>only during training</strong>. It makes the VLM learn “in this scene, this action” as text, to put action information into the vectors. The actual actions are produced by the action expert with flow.</li>
+<li>So in π0.5, FAST is not “the exit that outputs actions” but <strong>“the textbook that teaches actions to the VLM”</strong>.</li>
+</ul>
+</li>
+<li><strong>Is it robot-specific?</strong> The frequency transform (DCT) is a general principle shared with JPEG and MP3. Robot motion is <strong>smooth</strong> (an arm does not teleport), so a few low frequencies represent almost all of it, which is why it compresses well. It works for any smooth continuous time series.</li>
+<li>Where FAST appears: the π0.5 attention mask (hidden from actions), and VLM (B) and ④⑤ in the knowledge insulation experiment (because of stop-gradient, FAST is the only path through which the VLM learns actions).</li>
+<li><strong>(to verify)</strong> Whether the toy notebook’s FAST (3 tokens) actually goes through a frequency transform or just splits into bins was not checked in the code.</li>
+</ul>
+<hr>
+<h2 id="3-common-misconceptions-corrected">3. Common misconceptions, corrected</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Misconception</th><th>Accurate statement</th></tr></thead><tbody><tr><td>The adapter moves the image into language space and makes it word-like</td><td>The adapter only matches size. Image tokens are not close to any word. They become readable as words in the later LLM layers</td></tr><tr><td>It reads text well regardless of the method</td><td>It reads well when resolution is sufficient and language knowledge helps. Random serial numbers break down sooner</td></tr><tr><td>Image tokens lack position information</td><td>Position is in them (R² 0.84/0.73), just coarse (an error of 1–2 tokens)</td></tr><tr><td>Position has easy and hard difficulty levels</td><td>It is worse on easy shapes (0.16 vs 0.86). The training data distribution decides</td></tr><tr><td>All three VLAs start from a VLM</td><td>DreamZero starts from a video generation model</td></tr><tr><td>It is a VLA but still VLM-like</td><td>Only true for π0.5. Action-side share: 12% / 34% / 0.4%</td></tr><tr><td>Weights differ by token</td><td>By token <strong>type</strong> (prefix / action)</td></tr><tr><td>Flow’s “velocity” = joint velocity</td><td>Which way and how far to correct the noise</td></tr><tr><td>Flow carves the state into an action</td><td>The state is read-only reference material. What gets carved is the noise table</td></tr><tr><td>Generating from noise is the transformer’s specialty</td><td>A property of diffusion / flow matching. The transformer is the calculator</td></tr><tr><td>Position index = robot position</td><td>The token’s position index</td></tr><tr><td>The Lab 4 experiment is (A)(B) × 5 = 10 conditions</td><td>Five. Only ⑤ starts from (B)</td></tr><tr><td>Multiply the cumulative speedups again</td><td>The numbers in the table are already cumulative</td></tr></tbody></table>
+<hr>
+<h2 id="4-glossary">4. Glossary</h2>
+<h3 id="structure-and-parts">Structure and parts</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Term</th><th>Plain explanation</th></tr></thead><tbody><tr><td><strong>VLM</strong></td><td>Vision-Language Model. A model that reads images and text together and answers in text</td></tr><tr><td><strong>VLA</strong></td><td>Vision-Language-Action. A VLM with a robot action output attached, trained together as one model</td></tr><tr><td><strong>patch</strong></td><td>A small square piece cut from the image. 14px in Qwen2.5-VL</td></tr><tr><td><strong>ViT</strong></td><td>Vision Transformer. An image encoder that takes patches and puts “what is where” into vectors</td></tr><tr><td><strong>SigLIP</strong></td><td>The image encoder used by π0.5 (a kind of ViT)</td></tr><tr><td><strong>2×2 merge</strong></td><td>Merging 4 neighbouring patches into one. Hence one token = 28px</td></tr><tr><td><strong>adapter (merger, projector)</strong></td><td>A small MLP that matches the ViT output dimension to the LLM input dimension. Paired with the LLM</td></tr><tr><td><strong>MLP</strong></td><td>The most basic stack of neural network layers (multiply → nonlinearity → multiply)</td></tr><tr><td><strong>embedding</strong></td><td>A token turned into a vector (a list of numbers)</td></tr><tr><td><strong>hidden state</strong></td><td>The vector for each token that the LLM carries through its layers</td></tr><tr><td><strong>lm_head</strong></td><td>The part that compares the last vector against the vocabulary and outputs next-word probabilities</td></tr><tr><td><strong>action head / action expert</strong></td><td>An output part that reads the hidden state and outputs joint values (continuous). In π0.5, the action expert (a ~300M transformer)</td></tr><tr><td><strong>prefix</strong></td><td>The group of tokens the VLM reads: image + instruction + state</td></tr><tr><td><strong>MoT (Mixture of Transformers)</strong></td><td>A structure that uses different weights per token type but shares one attention. π0.5’s VLM + action expert</td></tr><tr><td><strong>DiT</strong></td><td>Diffusion Transformer. A transformer used for diffusion/flow generation. The core of DreamZero</td></tr><tr><td><strong>proprio (state)</strong></td><td>The robot’s own state known from joint sensors (joint angles, etc.)</td></tr><tr><td><strong>action chunk</strong></td><td>A table of future actions produced at once. In π0.5, 50 rows × number of joints</td></tr><tr><td><strong>gripper</strong></td><td>The robot hand (pincer). The last column of the action chunk</td></tr></tbody></table>
+<h3 id="position-and-indices">Position and indices</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Term</th><th>Plain explanation</th></tr></thead><tbody><tr><td><strong>position (index)</strong></td><td>Which place a token holds in the sequence. A transformer does not know order, so it must be attached</td></tr><tr><td><strong>RoPE</strong></td><td>A way of adding the position index by “rotating” the vector</td></tr><tr><td><strong>M-RoPE</strong></td><td>Qwen2.5-VL’s RoPE. Three indices for image tokens (time t, row h, column w)</td></tr><tr><td><strong>1D RoPE</strong></td><td>Only one single-line index. π0.5 (Gemma)</td></tr><tr><td><strong>localization</strong></td><td>Pointing to where an object is in an image</td></tr><tr><td><strong>bbox</strong></td><td>Bounding box. The coordinates of the box around an object</td></tr><tr><td><strong>IoU</strong></td><td>How much the predicted box and the ground-truth box overlap (0–1). Above 0.5 usually counts as “correct”</td></tr><tr><td><strong>COCO</strong></td><td>The standard dataset of everyday photos with ground-truth object boxes</td></tr><tr><td><strong>center bias</strong></td><td>Objects in photos cluster in the center because people put the subject in the middle</td></tr></tbody></table>
+<h3 id="inspection-tools">Inspection tools</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Term</th><th>Plain explanation</th></tr></thead><tbody><tr><td><strong>logit lens</strong></td><td>A tool that compares intermediate-layer vectors against the vocabulary early, to see “which word is this close to at this layer”</td></tr><tr><td><strong>linear probe</strong></td><td>Extracting some information (e.g. position) from a vector with linear regression. If it can be extracted, “the information is in the vector”</td></tr><tr><td><strong>R²</strong></td><td>How well the probe did (1 = perfect, 0 = no fit)</td></tr><tr><td><strong>cosine similarity</strong></td><td>How much two vectors point the same way (1 = same, 0 = unrelated)</td></tr><tr><td><strong>attention map</strong></td><td>A grid painted by how much a token looks at each cell of the image</td></tr><tr><td><strong>attention sink</strong></td><td>A token that gets a lot of attention regardless of the question. A place to dump leftover attention</td></tr><tr><td><strong>lift</strong></td><td>How many times more attention is concentrated than the area would suggest (5.3×, etc.)</td></tr><tr><td><strong>p(yes)</strong></td><td>The probability of answering yes to “is there an X?”</td></tr></tbody></table>
+<h3 id="cost">Cost</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Term</th><th>Plain explanation</th></tr></thead><tbody><tr><td><strong>prefill</strong></td><td>The step that computes all input tokens once at the start. Slower with more tokens</td></tr><tr><td><strong>FLOP / TFLOP</strong></td><td>One floating-point operation / a trillion of them. The <strong>amount</strong> of computation</td></tr><tr><td><strong>TFLOP/s</strong></td><td>TFLOP done per second. The <strong>speed</strong> of computation</td></tr><tr><td><strong>KV cache / prefix cache</strong></td><td>Storing already computed K, V and reusing them. π0.5 computes the VLM side once and reuses it across the 10 flow steps</td></tr><tr><td><strong>CFG</strong></td><td>Classifier-Free Guidance. Runs conditional and unconditional generation twice and amplifies the difference. Doubles the compute</td></tr><tr><td><strong>quantization</strong></td><td>Storing numbers with fewer bits to run faster</td></tr><tr><td><strong>FastV, etc.</strong></td><td>Practical techniques that pick and drop unimportant image tokens in early layers</td></tr></tbody></table>
+<h3 id="training-and-generation">Training and generation</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Term</th><th>Plain explanation</th></tr></thead><tbody><tr><td><strong>loss</strong></td><td>How far the prediction is from the answer. Training reduces it</td></tr><tr><td><strong>gradient</strong></td><td>The signal saying which way to change the weights to reduce the loss</td></tr><tr><td><strong>regression / MSE</strong></td><td>Predicting numbers directly. MSE = mean squared difference between prediction and answer. With two answers it goes to their average</td></tr><tr><td><strong>diffusion / flow matching</strong></td><td>Generative methods that start from noise and correct it a little over several steps to produce the result</td></tr><tr><td><strong>velocity</strong></td><td>In flow, “which way and how far to correct the current value”. Not robot velocity</td></tr><tr><td><strong>time t</strong></td><td>Progress within flow. 0 = noise, 1 = finished. Not real time</td></tr><tr><td><strong>flow step</strong></td><td>How many corrections are made. 10 in π0.5</td></tr><tr><td><strong>multimodal (action side)</strong></td><td>Several branches of correct actions for the same situation. A different meaning from image + language multimodal</td></tr><tr><td><strong>open-loop / closed-loop</strong></td><td>Execute what was decided once to the end / look again and decide again during execution</td></tr><tr><td><strong>RTC</strong></td><td>Real-time chunking. When making the next chunk, freeze the leading part already committed for execution</td></tr><tr><td><strong>BC (behavior cloning)</strong></td><td>Training to copy the “observation → action” of demonstration data. All training here is BC</td></tr><tr><td><strong>freeze</strong></td><td>Fixing weights and leaving them out of training</td></tr><tr><td><strong>joint training</strong></td><td>Training everything at once. The action loss changes even the VLM weights</td></tr><tr><td><strong>co-train</strong></td><td>Training on new-task data mixed with original-task (VQA) data. Review</td></tr><tr><td><strong>stop-gradient (sg)</strong></td><td>Letting a value be read while blocking the error signal from flowing back along that path</td></tr><tr><td><strong>knowledge insulation (KI)</strong></td><td>Stop-gradient + FAST prediction + co-training. The action expert only reads the VLM, and the VLM learns actions through FAST</td></tr><tr><td><strong>catastrophic forgetting</strong></td><td>Forgetting what was known wholesale while learning something new</td></tr><tr><td><strong>VQA</strong></td><td>Visual Question Answering. Image + question → text answer</td></tr><tr><td><strong>FAST</strong></td><td>A method that turns an action table into frequency components and then into text tokens. In π0.5, the textbook that teaches the VLM</td></tr><tr><td><strong>DCT</strong></td><td>A transform that splits a signal into frequency components. The same principle as JPEG and MP3</td></tr><tr><td><strong>π0-FAST</strong></td><td>A model that generates FAST tokens directly and decodes them into actions. Slow</td></tr><tr><td><strong>auxiliary loss</strong></td><td>An extra practice task added next to the main objective. Used to improve the representation</td></tr><tr><td><strong>Gaussian policy</strong></td><td>A policy that outputs the mean and variance of the action. It has one peak, so with two answers it lands on the average</td></tr><tr><td><strong>stochastic policy</strong></td><td>A policy that samples actions probabilistically even for the same observation. Flow policies are an expressive example</td></tr><tr><td><strong>RECAP</strong></td><td>Supervised learning conditioned on advantage (how well it did). Used by RLDX-1 and π*0.6</td></tr></tbody></table>
+<h3 id="model-names">Model names</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Name</th><th>One line</th></tr></thead><tbody><tr><td><strong>Qwen2.5-VL-7B</strong></td><td>The VLM dissected in Week 2. ViT 32 layers + LLM 28 layers (width 3,584)</td></tr><tr><td><strong>π0</strong></td><td>Physical Intelligence’s first VLA. A flow matching action expert</td></tr><tr><td><strong>π0.5</strong></td><td>π0 + two-stage training + knowledge insulation. An action expert next to the VLM, connected at every layer. 12% on the action side</td></tr><tr><td><strong>π0.6 / π*0.6</strong></td><td>Successors to π0.5. The full recipe follows order ⑤</td></tr><tr><td><strong>RLDX-1</strong></td><td>The VLM hands over only 64 summary tokens, and a separate large action model (34%) produces actions. Adds memory and more</td></tr><tr><td><strong>DreamZero</strong></td><td>One video generation model produces future video and actions together. 0.4% on the action side. About 500× the compute</td></tr><tr><td><strong>mini π0.5</strong></td><td>The toy in the notebook. The same parts as π0.5 shrunk to 1.55M parameters</td></tr><tr><td><strong>openpi / LeRobot</strong></td><td>The public π0.5 code / a robot learning library. The public code has no stop-gradient</td></tr></tbody></table>
+<hr>
+<h2 id="5-numbers-cheat-sheet-7b-measurements--week-3-lab-runs">5. Numbers cheat sheet (7B measurements + Week 3 lab runs)</h2>
+<h3 id="week-2">Week 2</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Item</th><th>Number</th></tr></thead><tbody><tr><td>Image 336×448</td><td>768 patches → 192 tokens</td></tr><tr><td>Adapter size</td><td>44.6M = 0.6% of the LLM, about 1/14 of the ViT</td></tr><tr><td>LLM input</td><td>220 tokens = 28 text + 192 image</td></tr><tr><td>Median vector norm</td><td>words 0.95 vs image 54.70</td></tr><tr><td>Cosine from image token to nearest word</td><td>0.076 (random 0.074)</td></tr><tr><td>Shuffling (identify the left shape)</td><td>original 1.00 / shuffled after ViT 1.00 / shuffled before ViT 0.55</td></tr><tr><td>Position probe (after ViT + adapter)</td><td>row R² 0.84, column 0.73 (error 1.1 / 1.8 tokens)</td></tr><tr><td>Resolution vs time</td><td>336 tokens → prefill 33 ms, 768 → 67 ms, 3,072 → 395 ms</td></tr><tr><td>If pixel = token</td><td>150,528 tokens, 784×</td></tr><tr><td>Logit lens rank of ROBOT</td><td>L24 13,279th → L28 2nd</td></tr><tr><td>OCR font size</td><td>random 10px 7/10, 8px 2/10, 6px 0/10. Real words 8px 8/10</td></tr><tr><td>OCR resolution (character match)</td><td>16 tokens 0.10, 36 0.80, 64 0.94, 144 or more 1.00</td></tr><tr><td>Lab 4-1 shape bbox</td><td>center error 38.8px (1.38 tokens), median IoU 0.16</td></tr><tr><td>Lab 4-2</td><td>absolute 0.79, relative 0.94 (N=33)</td></tr><tr><td>Lab 4-3 COCO bbox</td><td>median IoU 0.86, share with IoU>0.5 0.78</td></tr><tr><td>Lab 5</td><td>question-word lift 5.3×, 5 sink cells take about 20%</td></tr><tr><td>Lab 6-1</td><td>border 20%: 36% of area, 18% of objects / center 20%: 4% of area, 12% of objects</td></tr><tr><td>Lab 6-2 edge object, 25% kept</td><td>drop border 0.82 → 0.16, random 0.60, question attention keeps 0.82</td></tr><tr><td>Lab 6-3</td><td>2,155 tokens 235 ms → 1,095 99 ms → 565 47 ms, p(yes) stays 0.99</td></tr></tbody></table>
+<h3 id="week-3">Week 3</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>Item</th><th>Number</th></tr></thead><tbody><tr><td>Action-side share</td><td>π0.5 12%, RLDX-1 34%, DreamZero 0.4%</td></tr><tr><td>Compute per action</td><td>π0.5 3.6, RLDX-1 4.4, DreamZero 1,851 TFLOP</td></tr><tr><td>DreamZero optimization</td><td>5.7 s → 150 ms (38× cumulative; what was cut is the number of steps)</td></tr><tr><td>π0.5 action chunk</td><td>50 rows × number of joints, 10 flow steps</td></tr><tr><td>mini π0.5 prefix cache</td><td>34.7 → 22 ms. This toy works even with 1 flow step (there is only one answer)</td></tr><tr><td>Lab 3 first chunk heads to one goal</td><td>MSE 0.28, flow 0.84</td></tr><tr><td>Lab 3 first chunk heads to the middle</td><td>MSE 0.19, flow 0.02</td></tr><tr><td>Lab 3 closed-loop arrival rate</td><td>MSE 0.62, flow 0.57</td></tr><tr><td>Lab 4 (VQA kept / success)</td><td>① 0.00/0.90 ② 1.00/0.04 ③ 1.00/0.85 ④ 1.00/0.75 ⑤ 1.00/0.85</td></tr></tbody></table>
+<hr>
+<hr>
+<h2 id="6-to-verify">6. To verify</h2>
+<p>Content not yet checked against the source or the code. These are the places marked <strong>(to verify)</strong> in the text.</p>
+<ul>
+<li>Number and size of π0.5 attention heads (8 × 256): the openpi config written from memory.</li>
+<li>Details of RTC, FAST and FAST+: the summaries of how they work are from memory.</li>
+<li>Whether the lab notebook’s toy FAST (3 tokens) actually goes through a frequency transform (DCT) or just splits into bins.</li>
+<li>Week 3 Lab 5–6 (memory, verifying the core question) has not been gone through yet. The parts of H1–H4 in section 1 that rely on Lab 6 results need to be rechecked after that lab.</li>
+</ul><div class="notes-editor" hidden data-path="content/study/vlm-vla-terms-and-confusing-concepts/index.ko.md" data-notes data-pagefind-ignore data-astro-cid-krmc5xkp><button type="button" class="ne-open" data-astro-cid-krmc5xkp>내 생각 쓰기</button><form class="ne-form" hidden data-astro-cid-krmc5xkp><textarea rows="8" aria-label="내 생각 (markdown)" placeholder="markdown 으로 쓰기" data-astro-cid-krmc5xkp></textarea><div class="ne-actions" data-astro-cid-krmc5xkp><button type="submit" data-astro-cid-krmc5xkp>저장</button><button type="button" class="ne-delete" data-astro-cid-krmc5xkp>지우기</button><button type="button" class="ne-cancel" data-astro-cid-krmc5xkp>취소</button><span class="ne-status" role="status" data-astro-cid-krmc5xkp></span></div></form></div><div class="post-admin" hidden data-dir="content/study/vlm-vla-terms-and-confusing-concepts" data-lang="en" data-incoming="[]" data-relations="[{&quot;from&quot;:&quot;content/study/vlm-vla-terms-and-confusing-concepts&quot;,&quot;target&quot;:&quot;concept-notes-on-llms-and-vlms&quot;,&quot;label&quot;:&quot;related&quot;,&quot;title&quot;:&quot;Concept Notes on LLMs and VLMs&quot;}]" data-pagefind-ignore data-astro-cid-krmc5xkp></div></div><nav class="toc" aria-labelledby="toc-h" data-pagefind-ignore data-astro-cid-krmc5xkp><h2 id="toc-h" data-astro-cid-krmc5xkp>Contents</h2><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#1-the-whole-story-on-one-page" data-astro-cid-krmc5xkp>1. The whole story on one page</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#2-easily-confused-points-question--answer" data-astro-cid-krmc5xkp>2. Easily confused points (question → answer)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-2--section-1-lab-03" data-astro-cid-krmc5xkp>Week 2 · Section 1 (Lab 0–3)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-2--section-2-lab-46" data-astro-cid-krmc5xkp>Week 2 · Section 2 (Lab 4–6)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-3--section-3-lab-12" data-astro-cid-krmc5xkp>Week 3 · Section 3 (Lab 1–2)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-3--section-4-lab-34" data-astro-cid-krmc5xkp>Week 3 · Section 4 (Lab 3–4)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#3-common-misconceptions-corrected" data-astro-cid-krmc5xkp>3. Common misconceptions, corrected</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#4-glossary" data-astro-cid-krmc5xkp>4. Glossary</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#structure-and-parts" data-astro-cid-krmc5xkp>Structure and parts</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#position-and-indices" data-astro-cid-krmc5xkp>Position and indices</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#inspection-tools" data-astro-cid-krmc5xkp>Inspection tools</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#cost" data-astro-cid-krmc5xkp>Cost</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#training-and-generation" data-astro-cid-krmc5xkp>Training and generation</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#model-names" data-astro-cid-krmc5xkp>Model names</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#5-numbers-cheat-sheet-7b-measurements--week-3-lab-runs" data-astro-cid-krmc5xkp>5. Numbers cheat sheet (7B measurements + Week 3 lab runs)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-2" data-astro-cid-krmc5xkp>Week 2</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-3" data-astro-cid-krmc5xkp>Week 3</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#6-to-verify" data-astro-cid-krmc5xkp>6. To verify</a></li></ol></nav></div></article><aside class="after wrap" data-pagefind-ignore data-astro-cid-krmc5xkp><section aria-labelledby="links-h" data-astro-cid-krmc5xkp><h2 id="links-h" data-astro-cid-krmc5xkp>Linked posts</h2><ul class="links" data-astro-cid-krmc5xkp><li data-type="study" data-astro-cid-krmc5xkp><span class="rel" data-astro-cid-krmc5xkp>related</span><a href="/en/study/concept-notes-on-llms-and-vlms/" data-astro-cid-krmc5xkp>Concept Notes on LLMs and VLMs</a></li></ul></section><section aria-labelledby="related-h" data-astro-cid-krmc5xkp><h2 id="related-h" data-astro-cid-krmc5xkp>More on these tags</h2><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>Papers</span><time datetime="2026-10-30" data-astro-cid-gc2g3jd6>Oct 30, 2026</time><span class="pending" data-astro-cid-gc2g3jd6>AI-written, not reviewed</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/en/papers/vla-hwbench-where-the-time-goes/" data-astro-cid-gc2g3jd6>VLA-HWBench: Where the Time Goes When VLA Models Run on Edge Hardware</a></h3><p class="summary" data-astro-cid-gc2g3jd6>VLA-HWBench measures 18 open VLA models on NVIDIA Jetson AGX Thor and AMD Ryzen AI Max+ PRO 395 with a seven-stage call breakdown, analyzing latency effects of compilation, specialized backends, and low-precision optimization. It finds that edge VLA latency is driven more by action-generation method, runtime, and platform than by model size.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/task/benchmarking/" title="task/benchmarking" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Benchmarking</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/architecture/vision-language-action/" title="method/architecture/vision-language-action" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Architecture</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Vision-Language-Action (VLA)</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/inference/" title="method/inference" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Inference</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/" title="domain/robotics" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Robotics</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/performance/" title="domain/performance" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Performance</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/hardware-architecture/" title="domain/hardware-architecture" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Hardware Architecture</span></a></li></ul></div></article><article class="row" data-type="clip" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>Clips</span><time datetime="2026-10-29" data-astro-cid-gc2g3jd6>Oct 29, 2026</time><span class="pending" data-astro-cid-gc2g3jd6>AI-written, not reviewed</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/en/clips/breaking-down-cosmos-3-architecture-and/" data-astro-cid-gc2g3jd6>Breaking Down COSMOS-3: Architecture and Mixture of Transformers</a></h3><p class="summary" data-astro-cid-gc2g3jd6>A breakdown of COSMOS-3&#39;s Reasoner/Generator separation, Mixture-of-Transformers multimodal training, diffusion generation and world-action modeling, and a unified action space for robot manipulation.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/architecture/diffusion/" title="method/architecture/diffusion" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Architecture</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Diffusion</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/world-model/" title="method/world-model" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>World Model</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Manipulation</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/multimodal/" title="domain/multimodal" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Multimodal</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/architecture/mixture-of-transformers/" title="method/architecture/mixture-of-transformers" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Architecture</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Mixture of Transformers (MoT)</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>Papers</span><time datetime="2026-12-07" data-astro-cid-gc2g3jd6>Dec 7, 2026</time><span class="pending" data-astro-cid-gc2g3jd6>AI-written, not reviewed</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/en/papers/dq-flow-depth-supervised-query-flow/" data-astro-cid-gc2g3jd6>DQ-Flow: Depth-Supervised Query Flow Matching for Humanoid Whole-Body Loco-Manipulation</a></h3><p class="summary" data-astro-cid-gc2g3jd6>A flow-matching policy that generates references for a hybrid whole-body controller on a 27-DoF humanoid from a single head RGB stream and proprioception. Training-only depth prediction plus depth and action queries lift strict success on four loco-manipulation tasks from 45% to 76%, with stage-wise analysis showing depth helps grasping and queries help post-grasp progress.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/imitation-learning/" title="method/imitation-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Imitation Learning</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Reinforcement Learning</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/humanoid/" title="domain/robotics/humanoid" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Humanoid</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Manipulation</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/locomotion/" title="domain/robotics/locomotion" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Locomotion</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/flow-matching/" title="method/flow-matching" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Flow Matching</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/loco-manipulation/" title="domain/robotics/loco-manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Loco-Manipulation</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>Papers</span><time datetime="2026-12-07" data-astro-cid-gc2g3jd6>Dec 7, 2026</time><span class="pending" data-astro-cid-gc2g3jd6>AI-written, not reviewed</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/en/papers/seeingtouch-grounding-touch-in-vision-for/" data-astro-cid-gc2g3jd6>SeeingTouch: Grounding Touch in Vision for Contact-Rich Manipulation</a></h3><p class="summary" data-astro-cid-gc2g3jd6>Renders tactile signals as colors on a 13×9 RGB LED panel on the gripper so the cameras see touch, letting an RGB policy with no tactile encoder handle contact-rich tasks. A training-only action-conditioned world model (WAM) brings six-task success to 68.3%, and the same policy reaches 65.0% on two unseen tactile sensors without retraining.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/imitation-learning/" title="method/imitation-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Imitation Learning</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/world-model/" title="method/world-model" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>World Model</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Manipulation</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/flow-matching/" title="method/flow-matching" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Flow Matching</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/tactile-sensing/" title="domain/robotics/tactile-sensing" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Tactile Sensing</span></a></li></ul></div></article></section></aside></main><footer class="wrap" data-astro-cid-hkbrpulz><p class="site-footer" data-astro-cid-hkbrpulz>Tech Blog</p></footer><dialog class="search" aria-label="Search posts" data-unavailable="The search index is built with the site. Run npm run build, then npm run preview." data-astro-cid-ac66eqjo><div class="search-head" data-astro-cid-ac66eqjo><h2 data-astro-cid-ac66eqjo>Search posts</h2><button type="button" class="close" data-search-close data-astro-cid-ac66eqjo>Close</button></div><div id="pagefind" class="search-body" data-astro-cid-ac66eqjo></div></dialog><script type="module">var e=document.querySelector(`dialog.search`),t=e.querySelector(`#pagefind`),n=!1;async function r(){if(!n){n=!0;try{let e=document.createElement(`link`);e.rel=`stylesheet`,e.href=`/pagefind/pagefind-ui.css`,document.head.append(e),await new Promise((e,t)=>{let n=document.createElement(`script`);n.src=`/pagefind/pagefind-ui.js`,n.onload=()=>e(),n.onerror=()=>t(Error(`pagefind missing`)),document.head.append(n)}),new PagefindUI({element:t,showSubResults:!0,showImages:!1,autofocus:!0})}catch{t.textContent=e.dataset.unavailable??``}}}function i(){e.showModal(),r(),t.querySelector(`input`)?.focus()}document.querySelectorAll(`[data-search-open]`).forEach(e=>e.addEventListener(`click`,i)),e.querySelector(`[data-search-close]`).addEventListener(`click`,()=>e.close()),e.addEventListener(`click`,t=>{t.target===e&&e.close()}),document.addEventListener(`keydown`,t=>{let n=t.target.tagName;e.open||n===`INPUT`||n===`TEXTAREA`||(t.key===`/`||(t.metaKey||t.ctrlKey)&&t.key.toLowerCase()===`k`)&&(t.preventDefault(),i())});</script></body></html><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_0_lang.C9cTWiA5.js"></script><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_1_lang.BhCYdHk-.js"></script>

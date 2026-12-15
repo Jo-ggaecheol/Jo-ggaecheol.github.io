@@ -1,0 +1,1108 @@
+<!DOCTYPE html><html lang="ko" data-astro-cid-hkbrpulz><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VLM·VLA 용어 정리와 헷갈리는 개념들 | Tech Blog</title><meta name="description" content="VLM이 글자는 잘 읽는데 위치는 거칠게만 아는 이유(adapter는 칸 수만 맞추고, 위치는 벡터에 들어 있지만 숫자 글자로 말하는 출구가 약함)와, VLA가 그 약점을 어떻게 넘는지(action head로 연속값 출력, 로봇 데이터, proprio, closed loop)를 질문과 답으로 정리했다. π0.5의 구조(MoT, 한 방향 attention, flow matching, FAST, knowledge insulation), 흔한 오해, 용어 사전, Qwen2.5-VL-7B로 다시 돌린 실습 숫자를 붙였다."><meta property="og:title" content="VLM·VLA 용어 정리와 헷갈리는 개념들"><meta property="og:description" content="VLM이 글자는 잘 읽는데 위치는 거칠게만 아는 이유(adapter는 칸 수만 맞추고, 위치는 벡터에 들어 있지만 숫자 글자로 말하는 출구가 약함)와, VLA가 그 약점을 어떻게 넘는지(action head로 연속값 출력, 로봇 데이터, proprio, closed loop)를 질문과 답으로 정리했다. π0.5의 구조(MoT, 한 방향 attention, flow matching, FAST, knowledge insulation), 흔한 오해, 용어 사전, Qwen2.5-VL-7B로 다시 돌린 실습 숫자를 붙였다."><meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e131b" media="(prefers-color-scheme: dark)"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" hreflang="en" href="/en/study/vlm-vla-terms-and-confusing-concepts/"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"><script>
+      // 깜빡임 방지: 렌더 전에 테마 결정 (저장값 > 시스템 설정)
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {}
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.BJamWqg3.css"><style>.tagpath[data-astro-cid-jjfiepte]{font-size:var(--step--1);color:var(--ink-3);flex-wrap:wrap;align-items:baseline;gap:0 .3em;line-height:1.6;text-decoration:none;display:inline-flex}.leaf[data-astro-cid-jjfiepte]{color:var(--ink-2);font-weight:500}.sep[data-astro-cid-jjfiepte]{opacity:.55}.tagpath[data-astro-cid-jjfiepte]:hover .leaf[data-astro-cid-jjfiepte]{color:var(--ink);text-underline-offset:.2em;text-decoration:underline}.row[data-astro-cid-gc2g3jd6]{border-top:1px solid var(--rule);grid-template-columns:8.5rem 1fr;gap:.25rem 1.5rem;padding-block:1.6rem;display:grid}.meta[data-astro-cid-gc2g3jd6]{font-size:var(--step--1);color:var(--ink-3);font-variant-numeric:tabular-nums;flex-direction:column;gap:.15rem;padding-top:.3rem;display:flex}.type[data-astro-cid-gc2g3jd6]{color:var(--type);align-items:center;gap:.45rem;font-weight:600;display:inline-flex}.type[data-astro-cid-gc2g3jd6]:before{content:"";background:var(--type);border-radius:2px;width:.5rem;height:.5rem}.pending[data-astro-cid-gc2g3jd6]{color:var(--ink-3);align-self:flex-start;font-size:.75rem}.draft[data-astro-cid-gc2g3jd6]{border:1px dashed var(--rule-strong);border-radius:4px;align-self:flex-start;margin-top:.3rem;padding:0 .4rem;font-size:.75rem}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-2);margin:0;font-weight:600;line-height:1.35}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]{background-image:linear-gradient(var(--type), var(--type));background-position:0 100%;background-repeat:no-repeat;background-size:0 2px;text-decoration:none;transition:background-size .2s}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:hover,.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:focus-visible{background-size:100% 2px}.summary[data-astro-cid-gc2g3jd6]{max-width:62ch;color:var(--ink-2);margin:.45rem 0 0}.tags[data-astro-cid-gc2g3jd6]{flex-wrap:wrap;gap:.1rem 1.1rem;margin:.6rem 0 0;padding:0;list-style:none;display:flex}@media (width<=640px){.row[data-astro-cid-gc2g3jd6]{grid-template-columns:1fr;padding-block:1.25rem}.meta[data-astro-cid-gc2g3jd6]{flex-flow:wrap;gap:.75rem;padding-top:0}.draft[data-astro-cid-gc2g3jd6]{margin-top:0}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-1)}}
+</style><link rel="stylesheet" href="/_astro/_slug_.y0bcMRw3.css"></head><body data-astro-cid-hkbrpulz><a class="skip" href="#main" data-astro-cid-hkbrpulz>본문 바로가기</a><header class="site-header wrap" data-astro-cid-nen7h5rs><a class="wordmark" href="/ko/" translate="no" data-astro-cid-nen7h5rs>Tech Blog</a><nav class="nav" aria-label="주 메뉴" data-astro-cid-nen7h5rs><ul data-astro-cid-nen7h5rs><li data-type="paper" data-astro-cid-nen7h5rs><a href="/ko/papers/" data-astro-cid-nen7h5rs>논문</a></li><li data-type="study" data-astro-cid-nen7h5rs><a href="/ko/study/" aria-current="page" data-astro-cid-nen7h5rs>공부</a></li><li data-type="dev" data-astro-cid-nen7h5rs><a href="/ko/dev/" data-astro-cid-nen7h5rs>개발</a></li><li data-type="clip" data-astro-cid-nen7h5rs><a href="/ko/clips/" data-astro-cid-nen7h5rs>클립</a></li><li data-astro-cid-nen7h5rs><a href="/ko/graph/" data-astro-cid-nen7h5rs>그래프</a></li><li data-astro-cid-nen7h5rs><a href="/ko/tags/" data-astro-cid-nen7h5rs>태그</a></li></ul></nav><div class="tools" data-astro-cid-nen7h5rs><button class="icon-btn" type="button" data-search-open aria-label="검색" aria-keyshortcuts="/" data-astro-cid-nen7h5rs><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg></button><a class="lang" href="/en/study/vlm-vla-terms-and-confusing-concepts/" hreflang="en" aria-label="영어로 보기" data-astro-cid-nen7h5rs>English</a><button class="icon-btn" type="button" data-theme-toggle data-label-light="라이트 모드로 전환" data-label-dark="다크 모드로 전환" aria-label="다크 모드로 전환" data-astro-cid-nen7h5rs><svg class="sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg><svg class="moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" data-astro-cid-nen7h5rs></path></svg></button></div></header><script type="module">var e=document.querySelector(`[data-theme-toggle]`),t=document.documentElement,n=()=>{let n=t.dataset.theme===`dark`;document.querySelectorAll(`meta[name="theme-color"]`).forEach(e=>{e.setAttribute(`content`,n?`#0e131b`:`#f4f6f9`),e.removeAttribute(`media`)}),e.setAttribute(`aria-label`,(n?e.dataset.labelLight:e.dataset.labelDark)??``),e.setAttribute(`aria-pressed`,String(n))};n(),e.addEventListener(`click`,()=>{t.dataset.theme=t.dataset.theme===`dark`?`light`:`dark`;try{localStorage.setItem(`theme`,t.dataset.theme)}catch{}n()});</script><main id="main" data-astro-cid-hkbrpulz><article class="post wrap" data-type="study" data-pagefind-body data-astro-cid-krmc5xkp><header class="head" data-astro-cid-krmc5xkp><div class="meta" data-astro-cid-krmc5xkp><a class="type" href="/ko/study/" data-pagefind-ignore data-astro-cid-krmc5xkp>공부</a><time datetime="2026-12-15" data-astro-cid-krmc5xkp>2026년 12월 15일</time></div><h1 data-astro-cid-krmc5xkp>VLM·VLA 용어 정리와 헷갈리는 개념들</h1><p class="summary" data-astro-cid-krmc5xkp>VLM이 글자는 잘 읽는데 위치는 거칠게만 아는 이유(adapter는 칸 수만 맞추고, 위치는 벡터에 들어 있지만 숫자 글자로 말하는 출구가 약함)와, VLA가 그 약점을 어떻게 넘는지(action head로 연속값 출력, 로봇 데이터, proprio, closed loop)를 질문과 답으로 정리했다. π0.5의 구조(MoT, 한 방향 attention, flow matching, FAST, knowledge insulation), 흔한 오해, 용어 사전, Qwen2.5-VL-7B로 다시 돌린 실습 숫자를 붙였다.</p><ul class="tags" data-pagefind-ignore data-astro-cid-krmc5xkp><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/method/architecture/vision-language-action/" title="method/architecture/vision-language-action" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>방법론</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="parent" data-astro-cid-jjfiepte>아키텍처</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>비전-언어-행동 모델(VLA)</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/domain/multimodal/" title="domain/multimodal" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>분야</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>멀티모달</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/method/flow-matching/" title="method/flow-matching" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>방법론</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>플로 매칭</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/method/architecture/mixture-of-transformers/" title="method/architecture/mixture-of-transformers" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>방법론</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="parent" data-astro-cid-jjfiepte>아키텍처</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>트랜스포머 혼합(MoT)</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/domain/robotics/" title="domain/robotics" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>분야</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로보틱스</span></a></li></ul><div class="tags-editor" hidden data-dir="content/study/vlm-vla-terms-and-confusing-concepts" data-pagefind-ignore data-astro-cid-krmc5xkp></div></header><div class="columns" data-astro-cid-krmc5xkp><div class="prose" data-astro-cid-krmc5xkp><details class="toc-inline" data-pagefind-ignore data-astro-cid-krmc5xkp><summary data-astro-cid-krmc5xkp>목차</summary><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#1-전체-흐름을-한-장으로" data-astro-cid-krmc5xkp>1. 전체 흐름을 한 장으로</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#2-헷갈리기-쉬운-포인트-질문--답" data-astro-cid-krmc5xkp>2. 헷갈리기 쉬운 포인트 (질문 → 답)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-2--section-1-lab-03" data-astro-cid-krmc5xkp>Week 2 · Section 1 (Lab 0–3)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-2--section-2-lab-46" data-astro-cid-krmc5xkp>Week 2 · Section 2 (Lab 4–6)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-3--section-3-lab-12" data-astro-cid-krmc5xkp>Week 3 · Section 3 (Lab 1–2)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-3--section-4-lab-34" data-astro-cid-krmc5xkp>Week 3 · Section 4 (Lab 3–4)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#3-흔한-오해와-바로잡기" data-astro-cid-krmc5xkp>3. 흔한 오해와 바로잡기</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#4-용어-사전" data-astro-cid-krmc5xkp>4. 용어 사전</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#구조부품" data-astro-cid-krmc5xkp>구조·부품</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#위치번호" data-astro-cid-krmc5xkp>위치·번호</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#들여다보는-도구" data-astro-cid-krmc5xkp>들여다보는 도구</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#비용" data-astro-cid-krmc5xkp>비용</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#학습생성" data-astro-cid-krmc5xkp>학습·생성</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#모델-이름" data-astro-cid-krmc5xkp>모델 이름</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#5-숫자-치트시트-7b-실측--week-3-실습-실행" data-astro-cid-krmc5xkp>5. 숫자 치트시트 (7B 실측 + Week 3 실습 실행)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-2" data-astro-cid-krmc5xkp>Week 2</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-3" data-astro-cid-krmc5xkp>Week 3</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#6-확인이-필요한-것" data-astro-cid-krmc5xkp>6. 확인이 필요한 것</a></li></ol></details><p>VLM(Vision-Language Model)과 VLA(Vision-Language-Action) 스터디를 하면서 헷갈렸던 개념을 질문과 답으로 정리하고, 용어 사전과 숫자 치트시트를 붙였다. Week 2는 VLM 내부(이미지가 토큰이 되는 법, 위치 정보, OCR, attention), Week 3는 VLA(π0.5, RLDX-1, DreamZero의 구조, flow matching, knowledge insulation)다.</p>
+<p><strong>읽기 전에</strong></p>
+<ul>
+<li>숫자는 스터디 실습 노트북을 Qwen2.5-VL-<strong>7B</strong>로 다시 돌린 결과다. 노트북 해설은 3B 기준이라 다른 곳이 있고, 그런 곳은 표시했다.</li>
+<li>“Lab 1-4”처럼 적힌 것은 실습 번호다. 실습 자료 원문은 여기 없으므로, 숫자는 “이 실행에서 이렇게 나왔다”는 기록으로 읽어야 한다. 표본이 작은 실험(예: N=33)도 있다.</li>
+<li>기억에 기대어 적어서 원문 확인이 필요한 곳은 **(확인 필요)**로 표시했고, 맨 끝에 모아 두었다.</li>
+</ul>
+<h2 id="1-전체-흐름을-한-장으로">1. 전체 흐름을 한 장으로</h2>
+<p><strong>Week 2의 질문</strong>: VLM은 왜 글자는 잘 읽는데, 위치는 잘 못 짚나?</p>
+<p><strong>Week 2의 답</strong></p>
+<ol>
+<li>이미지는 14px patch로 잘리고, ViT를 거쳐 2×2로 묶여 <strong>28px짜리 격자 토큰</strong>이 된다. adapter가 크기를 맞춰 단어 사이에 끼워 넣는다.</li>
+<li>그 토큰의 <strong>내용</strong>은 LLM 층을 지나며 <strong>단어로 읽히는</strong> 공간으로 간다(logit lens). 그래서 OCR(글자 읽기)이 잘 된다.</li>
+<li><strong>위치</strong>는 벡터 안에 들어 있지만 <strong>거칠다</strong>(오차 1~2토큰). 그리고 좌표를 <strong>숫자 글자로 말해야</strong> 해서 더 약해진다. 학습 데이터 분포 밖(단순 도형)에서는 특히 못 한다.</li>
+</ol>
+<p><strong>Week 3의 질문</strong>: 위치를 잘 모르는데, VLA는 어떻게 컵 손잡이를 잡나?
+= 모델 안의 정보가 어떻게 행동(action)으로 나오나?</p>
+<p><strong>Week 3의 답</strong>: 약했던 것은 위치 정보 자체가 아니라 **“글자로 좌표를 쓰는 출구”**와 **“일반 VLM의 학습 목표”**였다.</p>
+<ul>
+<li>VLA는 글자로 말하지 않고 <strong>벡터를 바로 읽어서 연속값 행동</strong>을 만든다(H1).</li>
+<li><strong>로봇 데이터로 학습하면</strong> 벡터 자체가 위치를 더 정밀하게 담게 된다(H2, 중심).</li>
+<li>로봇 <strong>상태(proprio)와 고정 카메라</strong>도 정밀함을 보탠다(H3). 동시에 약점이다.</li>
+<li><strong>closed loop</strong>(chunk마다 다시 보고 다시 정하기)가 오차를 고친다(H4, 부분적으로).</li>
+</ul>
+<hr>
+<h2 id="2-헷갈리기-쉬운-포인트-질문--답">2. 헷갈리기 쉬운 포인트 (질문 → 답)</h2>
+<h3 id="week-2--section-1-lab-03">Week 2 · Section 1 (Lab 0–3)</h3>
+<p><strong>Q. adapter는 이미지를 “언어 공간으로 옮겨서” 단어처럼 만드는 거 아냐?</strong></p>
+<ul>
+<li>아니다. adapter는 <strong>플러그 변환 어댑터</strong>다. 번역기가 아니다.
+<ul>
+<li>ViT 출력은 5,120칸짜리 벡터, LLM 입구는 3,584칸짜리 벡터다. adapter는 이 칸 수를 맞춘다.</li>
+</ul>
+</li>
+<li>adapter의 학습 목표는 “LLM이 다음 단어를 잘 맞히게 하라” <strong>하나뿐</strong>이다. “이 벡터를 stop이라는 단어 옆에 놓아라”는 목표는 없다.
+<ul>
+<li>그래서 실제로 이미지 토큰은 <strong>어떤 단어와도 가깝지 않다</strong>. 가장 가까운 단어와의 cosine이 0.076인데, 무작위 벡터도 0.074다.</li>
+</ul>
+</li>
+<li>그럼 LLM은 어떻게 읽나? LLM도 같이 학습되면서 <strong>“이 adapter가 쓰는 방식”을 읽는 법</strong>을 배웠다. 둘 사이의 약속이다.
+<ul>
+<li>그래서 무작위 adapter로 바꾸면 ViT 정보는 그대로 들어가는데도 LLM이 못 읽고 지어낸다(Lab 1-4).</li>
+</ul>
+</li>
+<li>의미는 어디서 생기나? 내용(무엇이 있는지)은 <strong>ViT</strong>가 이미 담았다. 그게 단어 형태로 읽히는 건 <strong>LLM의 마지막 층</strong>에서다(Lab 2).</li>
+<li><strong>한 줄</strong>: ViT가 내용을 담고, adapter는 크기를 맞추고, LLM이 층을 지나며 그걸 단어로 읽을 수 있게 만든다.</li>
+</ul>
+<p><strong>Q. 그럼 adapter는 LLM마다 짝이 있는 거야? Claude랑 Gemini 어댑터를 바꿔 끼우면 안 돼?</strong></p>
+<ul>
+<li>맞다. <strong>ViT – adapter – LLM은 같이 학습된 짝</strong>이다. 칸 수가 우연히 같아도 다른 LLM은 못 읽는다(무작위 adapter와 같은 상황).
+<ul>
+<li>짝은 ViT 쪽으로도 걸린다. 비전 인코더를 바꿔도 adapter를 다시 학습해야 한다.</li>
+</ul>
+</li>
+<li>“못 갈아 낀다”보다는 **“꽂기만 해서는 안 되고 연결부를 다시 학습해야 한다”**가 정확하다. adapter는 LLM의 0.6%라서 전체를 새로 만드는 것보다 훨씬 싸다.</li>
+<li>구조는 단순하지만(MLP 하나), 하는 일은 칸 수 맞추기에 더해 **“그 LLM이 읽을 수 있는 형식으로 옮기기”**다. 이 형식은 학습으로만 생긴다.</li>
+</ul>
+<p><strong>Q. 로봇 행동도 adapter를 거쳐서 Claude 같은 데 넣으면 되나? 그래서 VLA라고 부르는 거야?</strong></p>
+<ul>
+<li>방향은 맞다. 다만 <strong>행동은 입력이 아니라 출력</strong>이다.
+<ul>
+<li>LLM의 hidden state를 관절값으로 바꾸는 출력 부품(<strong>action head</strong>)이 필요하고, 이것도 학습된 짝이다.</li>
+<li>API로만 쓰는 Claude·Gemini는 내부 벡터에 접근할 수 없어서 붙일 수 없다.</li>
+</ul>
+</li>
+<li>비전·언어·행동을 <strong>한 모델로 묶어 같이 학습</strong>한 것을 VLA라고 부른다. LLM에게 글로 지시받아 따로 만든 제어기에 넘기는 방식은 보통 VLA라고 하지 않는다.</li>
+</ul>
+<p><strong>Q. 소리 모델처럼, 로봇 관절 action에도 같은 방법을 쓸 수 있나?</strong></p>
+<ul>
+<li>소리도 이미지와 같은 길로 들어간다: 짧게 잘라 인코더 → adapter → 단어 사이에 끼우기.</li>
+<li>로봇은 입력과 출력을 나눠 봐야 한다.
+<ul>
+<li><strong>입력</strong>(관절 각도, 힘 센서 같은 상태): 같은 방법이 그대로 된다.</li>
+<li><strong>출력</strong>(관절 action): 다르다. LLM이 내는 건 단어 확률인데 관절 명령은 연속값이다. 길이 둘이다.
+<ul>
+<li>숫자 토큰으로 말하게 하기: Lab 4의 bbox와 같은 방식이고, 같은 한계(정밀도, 학습 분포)를 가진다.</li>
+<li>action head를 따로 붙이기: hidden state에서 연속값을 바로 낸다. Week 3의 주제.</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>Week 2에서 가져갈 점 4가지
+<ol>
+<li><strong>짝</strong>: 부품을 바꾸면 연결부를 다시 학습해야 한다(Lab 1-4).</li>
+<li><strong>데이터</strong>: 이미지–글 짝은 아주 많지만 로봇 관측–action 짝은 훨씬 적다. 성능은 학습 분포가 정한다(Lab 4).</li>
+<li><strong>말로 하기 어려운 정보</strong>: 위치처럼 단어가 아닌 정보는 언어 공간에서 거칠어진다. 관절 각도, 힘, 속도도 같은 종류다.</li>
+<li><strong>토큰 수 = 지연</strong>: 로봇에서는 이게 제어 주기다(Lab 1-6, 6-3).</li>
+</ol>
+</li>
+</ul>
+<p><strong>Q. LLM은 고정하고, adapter랑 ViT만 로봇용으로 다시 만들면 되지 않나?</strong></p>
+<ul>
+<li><strong>절반은 된다</strong>: action을 “읽기”. 관절 궤적을 인코더 + adapter로 넣으면 “컵을 집는 중”처럼 말로 설명하는 모델이 된다. LLM을 고정하고 adapter만 학습하는 건 VLM을 만들 때 실제로 쓰는 첫 단계다.</li>
+<li><strong>나머지 절반이 Week 3 주제</strong>: action을 “만들기”.
+<ul>
+<li>출력 부품(action head)이 따로 필요하다.</li>
+<li>고정된 LLM의 hidden state에 정밀한 관절값에 필요한 정보가 있다는 보장이 없다. 위치가 거칠었던 것과 같은 걱정이다.</li>
+</ul>
+</li>
+<li>실제 선택지는 셋이고, 이게 Week 3 Lab 4의 비교다.
+<ol>
+<li>LLM 고정, head만 학습 → 언어는 지키지만 action에 한계</li>
+<li>LLM까지 같이 학습 → action은 좋아지지만 원래 알던 걸 잊을 수 있다</li>
+<li>그 사이(일부만 학습, 학습 신호를 막기 = knowledge insulation)</li>
+</ol>
+</li>
+</ul>
+<p><strong>Q. “위치 정보”는 시맨틱 데이터가 아닌 걸까?</strong></p>
+<ul>
+<li>“왼쪽/오른쪽” 수준의 위치는 잘 맞힌다(정답률 1.00). 못 하는 건 <strong>정밀한 좌표</strong>다.</li>
+<li>그래서 “시맨틱 대 위치”보다 **“거친 위치 대 정밀한 위치”**로 나누는 게 정확하다.</li>
+</ul>
+<p><strong>Q. 이상적인 adapter가 있으면 위치를 잘 찾을까?</strong></p>
+<ul>
+<li>adapter만으로는 안 된다. adapter는 위치를 지우지 않았고, ViT 출력에 없는 정밀도를 만들 수도 없다.</li>
+<li>병목 후보 셋: ① 표현의 해상도 ② 좌표를 숫자 글자로 말해야 하는 출력 ③ 좌표 학습 데이터 부족. ②와 ③은 VLA가 action head로 푸는 부분이다.</li>
+</ul>
+<p><strong>Q. 이미지 토큰 순서를 섞으면 위치가 깨지지 않나?</strong></p>
+<ul>
+<li>ViT <strong>뒤에서</strong> 섞으면 1.00 그대로, ViT <strong>앞에서</strong> 섞으면 0.55로 떨어진다.</li>
+<li>ViT가 “나는 왼쪽에 있다”를 <strong>벡터 내용에 이미 새겨 놨기</strong> 때문이다.</li>
+</ul>
+<p><strong>Q. 픽셀 하나하나가 토큰이 되면?</strong></p>
+<ul>
+<li>336×448 사진이 150,528토큰, 지금의 784배다. attention이 비교하는 쌍은 약 61만 배.</li>
+<li>위치도 그것만으로는 안 좋아진다. 토큰 하나 안의 세부는 이미 3,584개 채널에 담겨 있어서, 격자 크기만이 한계가 아니다.</li>
+</ul>
+<p><strong>Q. logit lens가 뭐야?</strong></p>
+<ul>
+<li>LLM은 원래 <strong>마지막 층</strong>의 벡터를 단어표(lm_head)에 대 보고 “다음 단어”를 고른다.</li>
+<li>logit lens는 같은 일을 <strong>중간 층에서, 이미지 토큰 자리에서</strong> 미리 해 보는 것이다. “이 층에서 이 벡터는 어떤 단어에 가장 가깝나?”를 들여다보는 도구.</li>
+<li>주의: 들여다본 결과일 뿐, 벡터는 끝까지 연속값이다.</li>
+<li>7B 결과: 노트북 해설처럼 “뒤로 갈수록 서서히”가 <strong>아니었다</strong>. ROBOT은 L24에서 13,279등이었다가 L28에서 2등. 중간 층에서는 올랐다 떨어졌다 한다.</li>
+<li>모델은 표지판이 뒤집힌 것도 안다. 거리 사진의 표지판 옆 칸에 “upside”가 뜬다.</li>
+</ul>
+<p><strong>Q. 위치를 못 짚는 게 OCR이 무너질 때와 같은 경우 아닐까?</strong></p>
+<ul>
+<li><strong>아니다.</strong>
+<ul>
+<li>OCR은 입력에 정보가 모자라서 무너지고, <strong>해상도를 올리면 고쳐진다</strong>.</li>
+<li>위치는 물체가 충분히 큰데도 틀린다. 같은 7B가 복잡한 실제 사진에서는 IoU 0.86인데, 단순 도형에서는 0.16이다.</li>
+</ul>
+</li>
+<li>OCR이 무너지는 곳: 글꼴 8~10px(토큰 한 변의 약 1/3). 무작위 문자열은 10px 7/10, 8px 2/10, 6px 0/10. 실제 단어는 8px에서도 8/10(언어 지식이 도와줘서).</li>
+</ul>
+<h3 id="week-2--section-2-lab-46">Week 2 · Section 2 (Lab 4–6)</h3>
+<p><strong>Q. 위치에도 쉬운 난이도와 어려운 난이도가 있나?</strong></p>
+<ul>
+<li>“쉬운 그림 = 잘한다”가 <strong>아니다</strong>. 오히려 <strong>쉬운 그림에서 더 못한다</strong>: 도형 장면 IoU 0.16, 실제 사진 0.86.</li>
+<li>성능을 가르는 건 난이도가 아니라 <strong>학습 데이터 분포</strong>다. COCO 같은 사진은 많이 봤고, 단순 도형은 거의 안 봤다.</li>
+<li>절대 위치(0.79)가 상대 위치(0.94)보다 낮게 나왔다. 노트북 해설(“상대가 더 어렵다”)과 반대지만, N=33이라 차이는 5문제 정도. “이번 실행에서는 이렇게 나왔다” 정도로 읽는 게 안전하다.</li>
+<li>결론: <strong>틀리는 곳은 눈이 아니라, 본 것을 숫자로 말하는 단계다.</strong></li>
+</ul>
+<p><strong>Q. attention 지도에서 어떤 토큰이 대상을 보나?</strong></p>
+<ul>
+<li><strong>질문 단어 토큰</strong>이 <strong>중간 layer</strong>에서 대상의 위치를 본다(면적 대비 5.3배).</li>
+<li><strong>마지막 토큰</strong>의 attention은 위치를 잘 가리키지 않는다.</li>
+<li>질문을 바꾸면(표지판 → 트럭) 질문 단어의 attention 덩어리도 옮겨 간다.</li>
+<li><strong>sink 토큰</strong>: 질문과 상관없이 이미지 쪽 attention의 약 20%를 가져가는 5칸. 하늘, 모서리, 도로 같은 배경이다.</li>
+<li>“왜 중간 층인가”는 실험이 직접 보여 주지 않아서 <strong>해석</strong>이다.</li>
+</ul>
+<p><strong>Q. attention을 많이 받은 토큰이 곧 중요한 토큰일까?</strong></p>
+<ul>
+<li>아니다. sink 칸은 attention을 20%나 받지만 사람이 보기에 중요하지 않은 배경이고, 질문이 바뀌어도 그대로다.</li>
+<li>통상적인 해석: 남는 attention을 흘려보내는 자리, 또는 전체 요약 같은 정보를 보관하는 자리. Week 1의 “첫 토큰 sink”와 같은 현상이다.</li>
+</ul>
+<p><strong>Q. 외곽 이미지 토큰은 버려도 되나?</strong></p>
+<ul>
+<li>이 실험이 재는 것은 “물체가 <strong>있다는 걸 아는가</strong>”(p(yes))다. 좌표를 맞히는가(Lab 4)와는 다른 질문이다.</li>
+<li>사진은 원래 가운데에 물체가 몰려 있다(center bias). 사람이 피사체를 가운데 두고 찍기 때문. <strong>모델이 아니라 데이터의 성질</strong>이다.</li>
+<li>물체가 <strong>가장자리</strong>에 있으면, 가운데만 남기기(외곽 버리기)는 0.82 → 0.16으로 무너진다. 질문 attention으로 고르면 25%만 남겨도 0.82 유지. 무작위도 0.60까지는 버틴다.</li>
+<li>토큰 1/2 → prefill 시간 0.42배(절반보다 더 줄어든다).</li>
+<li>토큰 버리기 vs 픽셀 지우기(6-4): 픽셀을 먼저 지우는 쪽이 더 나쁘다(50%: 0.50 vs 0.42, 25%: 0.16 vs 0.08).</li>
+<li>결론: <strong>“외곽은 버려도 된다”는 모델의 성질이 아니라 데이터에 대한 가정이다.</strong></li>
+</ul>
+<h3 id="week-3--section-3-lab-12">Week 3 · Section 3 (Lab 1–2)</h3>
+<p><strong>Q. 세 모델 모두 VLM에서 출발했지?</strong></p>
+<ul>
+<li>아니다. <strong>DreamZero는 VLM이 아니라 영상 생성 모델</strong>에서 출발한다. 그래서 질문은 “π0.5와 RLDX-1은 localization이 약한 VLM에서 출발했는데…”로 적었다.</li>
+</ul>
+<p><strong>Q. H2 “소리 데이터가 붙듯이 로봇 데이터가 들어와 표현이 바뀐다”가 맞는 비유야?</strong></p>
+<ul>
+<li>새 데이터가 들어와 표현이 바뀐다는 점은 맞다.</li>
+<li>다만 소리는 <strong>새 입력이 추가</strong>된 경우고, 여기는 <strong>입력은 그대로 이미지인데 요구하는 출력이 바뀐</strong> 경우다. “같은 이미지에 대한 표현이 더 정밀해졌다”가 더 정확하다.</li>
+</ul>
+<p><strong>Q. proprio가 뭐야?</strong></p>
+<ul>
+<li>proprioception(고유 수용 감각)의 줄임말. 로봇이 카메라가 아니라 <strong>관절 센서로 자기 손 위치를 아는 것</strong>. “상태(state)“와 같은 말이다.</li>
+</ul>
+<p><strong>Q. Lab 1-1 핵심은 “VLA인데 action 비중이 작다 = 여전히 VLM스럽다”인가?</strong></p>
+<ul>
+<li>“action에 큰 비중을 두지 않고 대부분이 사전학습 모델”은 세 모델 모두 맞다.</li>
+<li>“여전히 VLM스럽다”는 <strong>π0.5에만</strong> 맞다. 행동 쪽 부품의 몫: π0.5 <strong>12%</strong>, RLDX-1 <strong>34%</strong>, DreamZero <strong>0.4%</strong>. RLDX-1은 꽤 크고, DreamZero의 나머지는 VLM이 아니라 영상 모델이다.</li>
+<li>세 질문이 보여 주려는 것: 이름의 숫자나 파일 크기로는 모델을 알 수 없고, <strong>부품별로 세어 봐야</strong> 행동에 얼마를 쓰는지 보인다.</li>
+</ul>
+<p><strong>Q. TFLOP이 뭐고, 3.6 / 4.4 / 1,851은 같은 단위야?</strong></p>
+<ul>
+<li>FLOP = 실수 곱셈이나 덧셈 한 번. TFLOP = 그 1조 번(T = tera). <strong>계산의 양</strong>을 세는 단위.</li>
+<li>읽는 법: 한글 “테라플롭”, 영어 “teraflop”. 처음 한 번만 “테라플롭, 실수 연산 1조 번”이라고 풀어 말하기.
+<ul>
+<li><strong>TFLOP</strong>(테라플롭) = 양. “추론 한 번에 3.6 테라플롭이 든다.”</li>
+<li><strong>TFLOP/s</strong>(테라플롭스, 초당 테라플롭) = 속도. “H100은 초당 약 1,000 테라플롭.”</li>
+<li>“테라플롭스”라고 하면 속도로 알아듣는 사람이 있으니, 양은 “테라플롭”, 속도는 “초당 ~ 테라플롭”으로 구분해 말하기.</li>
+</ul>
+</li>
+<li>셋 다 TFLOP이 맞다. 3.6과 4.4는 비슷하고, <strong>1,851이 약 500배 크다</strong>.</li>
+<li>계산식: <code>transformer 한 번 통과의 계산량 ≈ 2 × 파라미터 수 × 토큰 수</code></li>
+<li>H100이 이론상 초당 약 1,000 TFLOP → π0.5·RLDX-1은 약 0.004초, DreamZero는 약 1.9초(실제 효율 30~50%면 4~6초, 논문의 5.7초와 맞다).</li>
+<li>DreamZero만 큰 이유: 식의 항이 전부 크다. 파라미터 16.2B × 영상 토큰 1,785개 × 16 step × CFG 2번.</li>
+<li>제목 “100배 단위로 다르다”는 노트북 표현이고, 실제 차이는 약 500배다.</li>
+</ul>
+<p><strong>Q. 누적 배속이 다 곱해져서 최종 38배라는 거야?</strong></p>
+<ul>
+<li>맞다. 다만 표의 숫자는 <strong>이미 곱해진 누적값</strong>이라 다시 곱하면 안 된다.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>단계</th><th>이 단계만</th><th>누적</th></tr></thead><tbody><tr><td>CFG 병렬</td><td>×1.8</td><td>1.8배</td></tr><tr><td>DiT caching</td><td>×3.0</td><td>5.4배</td></tr><tr><td>컴파일 + 커널</td><td>×2.7</td><td>14.8배</td></tr><tr><td>양자화</td><td>×1.1</td><td>16.6배</td></tr><tr><td>Flash (4 step → 1 step)</td><td>×2.3</td><td>38배</td></tr></tbody></table>
+<ul>
+<li>5.7초 ÷ 38 ≈ 150ms. “이 단계만” 열은 누적값을 나눠 구한 것이고, 논문 표에는 누적값만 있다.</li>
+<li>결론: 모델 크기와 토큰 수는 그대로이고, <strong>줄인 것은 step 수</strong>다.</li>
+</ul>
+<p><strong>Q. 세 모델 모두 카메라를 여러 대 쓴다. 왜?</strong></p>
+<ul>
+<li>예시 힌트: 손목 카메라는 손 가까이에서 물체를 크게 보여 줘서, 토큰 격자보다 정밀하게 가야 하는 부담을 던다.</li>
+</ul>
+<p><strong>Q. 층마다 weight가 두 벌이고, 토큰별로 다른 weight를 쓰는 거지?</strong></p>
+<ul>
+<li>거의 맞다. weight는 **“토큰별”이 아니라 “토큰 종류별”**로 갈린다.
+<ul>
+<li>이미지·지시문·상태 토큰(prefix) → 전부 VLM의 weight</li>
+<li>action 토큰 50개 → 전부 action expert의 weight</li>
+<li>종류가 둘이라 weight도 두 벌.</li>
+</ul>
+</li>
+<li>한 층 안의 순서:
+<ol>
+<li>각 토큰이 <strong>자기 무리의 weight</strong>로 Q, K, V를 만든다. (따로)</li>
+<li>두 무리의 Q, K, V를 한 줄로 이어 붙여 <strong>softmax attention을 한 번</strong> 계산한다. (여기서만 만남)</li>
+<li>다시 두 무리로 나눠 각자의 weight로 MLP를 지난다. (따로)</li>
+<li>이걸 18층 반복.</li>
+</ol>
+</li>
+<li>만나기는 하지만 <strong>한 방향</strong>이다. action은 VLM 토큰을 보고, VLM 토큰은 action을 못 보게 mask로 막는다.</li>
+<li>폭이 다른데(VLM 2048, expert 1024) 어떻게 한 attention에 넣나? attention head의 수와 크기(8 × 256)를 같게 맞춰 둬서 Q와 K를 곱할 수 있다. <strong>(확인 필요)</strong>: openpi 설정을 기억으로 적은 숫자다.</li>
+</ul>
+<p><strong>Q. “action expert의 각 층이 같은 깊이의 VLM K, V를 읽는다”가 무슨 뜻이야?</strong></p>
+<ul>
+<li>헷갈리는 이유: VLM과 action expert를 <strong>따로 선 두 건물</strong>로 떠올리기 때문. 그러면 “action 3층이 VLM 몇 층을 보지?”가 궁금해진다.</li>
+<li>실제로는 <strong>건물이 하나</strong>이고, 두 무리가 같은 층을 나란히 지난다.
+<ol>
+<li>n층에 들어오는 토큰 줄은 <code>[VLM 토큰들 | action 토큰들]</code> 한 줄.</li>
+<li>이 한 줄에서 attention을 한 번 계산.</li>
+<li>그러니 n층의 action 토큰이 볼 수 있는 건 그 순간 같은 줄에 있는 n층의 VLM 토큰뿐.</li>
+</ol>
+</li>
+<li>“같은 깊이를 읽는다”는 따로 정한 규칙이 아니라 <strong>한 줄로 같이 지나가서 저절로</strong> 그렇게 되는 것이다.</li>
+<li>좋은 점: VLM 벡터가 층마다 다듬어지는 과정을 action 쪽이 층마다 다 받아 본다. RLDX-1은 반대로 VLM을 끝까지 돌린 뒤 요약 64개만 넘긴다. (얕은 층 = 거친 정보, 깊은 층 = 정리된 정보는 일반적 경향이고, π0.5 논문이 직접 보인 것은 아님)</li>
+<li>실행 순서: VLM은 action을 못 보니까 <strong>VLM 18층을 먼저 한 번 다 계산하고 층마다 K, V를 저장</strong>한다(prefix cache). action expert가 1층부터 올라가며 n층에서 저장된 n층 K, V를 꺼내 본다. flow 10 step 동안 이 저장분을 계속 다시 쓴다.</li>
+</ul>
+<p><strong>Q. “상태는 글자로, 위치는 한 줄로”가 무슨 말이야? 위치 번호는 무슨 위치?</strong></p>
+<ul>
+<li>서로 다른 두 이야기가 한 문장에 묶여 있어서 헷갈린 것. 지금 제목: “관절 상태는 글자로 넣고, 토큰 자리 번호는 한 줄뿐이다”.</li>
+<li><strong>① 상태는 글자로</strong>: 관절 각도 같은 숫자를 0~255의 256칸 중 하나로 바꿔 <code>State: 128 77 201 …</code> 같은 글자로 써서 지시문과 함께 prefix에 넣는다.
+<ul>
+<li>π0(이전 모델)은 state를 연속값 그대로 벡터로 바꿔 action 쪽에 넣었다. π0.5는 반대로 <strong>연속값 → 글자</strong>로 바꿨다.</li>
+</ul>
+</li>
+<li><strong>② 위치는 한 줄로</strong>: 여기서 “위치”는 <strong>로봇 위치가 아니라 토큰의 자리 번호</strong>(position)다.
+<ul>
+<li>transformer는 토큰을 순서 없이 한꺼번에 봐서, “너는 몇 번째”라는 번호를 붙여 줘야 한다.</li>
+<li>번호는 <strong>모든 입력 토큰</strong>에 붙는다(이미지 768개, 지시문, state 글자 모두 한 줄).</li>
+<li>Qwen2.5-VL(Week 2)은 이미지 토큰에 (시간, 행, 열) 세 가지 번호를 준다. π0.5의 Gemma는 0, 1, 2, … <strong>한 줄 번호 하나뿐</strong>이다.</li>
+<li>그래서 π0.5에서 “물체가 사진의 어디 있나”는 번호로는 전달되지 않고, 이미지 인코더(SigLIP)가 <strong>벡터 내용 안에 새긴 것</strong>이 유일한 경로다. Week 2 Lab 1-5의 “ViT가 내용에 위치를 새긴다”가 다시 나오는 지점.</li>
+</ul>
+</li>
+<li>①과 ②는 원인과 결과가 아니다. 자리 번호는 로봇 state와 관계없다.</li>
+</ul>
+<p><strong>Q. flow matching에서 “속도를 예측한다”는 게 관절 속도야? action chunk는 어떻게 생겼어?</strong></p>
+<ul>
+<li>“속도”는 <strong>로봇 관절이 움직이는 속도가 아니다.</strong> “noise를 행동 쪽으로 <strong>어느 방향으로 얼마나 고칠지</strong>”다.
+<ol>
+<li>행동 자리에 무작위 숫자(noise)를 채운다.</li>
+<li>action expert가 “각 숫자를 이쪽으로 이만큼 옮겨라”를 출력한다. 이게 “속도”.</li>
+<li>그 방향으로 1/10만큼 옮긴다.</li>
+<li>10번 반복하면 noise가 행동이 된다.</li>
+</ol>
+</li>
+<li>비유: 조각가가 “여기를 조금 깎아라”를 10번 듣는 것. 모델이 예측하는 건 완성품이 아니라 매번의 깎을 방향과 양.</li>
+<li><strong>무엇이 깎이나?</strong> state가 아니다.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th></th><th>무엇인가</th><th>다듬는 동안</th></tr></thead><tbody><tr><td>state (<code>State: 128 77 201 …</code>)</td><td>로봇의 지금 관절 상태. 입력</td><td>그대로. 읽기만 한다(참고 자료)</td></tr><tr><td>noise 표 (50행 × 관절 열)</td><td>무작위 숫자로 채운 빈 답안지</td><td>이게 깎여서 action chunk가 된다</td></tr></tbody></table>
+<ul>
+<li><strong>action chunk = 숫자 표 하나</strong>
+<ul>
+<li>행 50개: 앞으로의 제어 시점(1번 = 바로 다음 순간, 50번 = 가장 먼 미래)</li>
+<li>열: 관절과 그리퍼(예: 팔 관절 6~7개 + 그리퍼 1)</li>
+<li>칸: 그 시점에 그 관절이 가야 할 목표값(연속값)</li>
+<li>로봇은 위에서부터 한 행씩 실행한다. 50Hz면 50행 = 1초.</li>
+</ul>
+</li>
+<li>숫자 예시(지어낸 값): 시작 0.83, −1.20, 0.07 → 3 step 뒤 0.52, −0.61, 0.18 → 10 step 뒤 0.31, 0.35, 0.40 (매끄러운 궤적)</li>
+<li>state는 <strong>정수 글자</strong>(128, 77)로 읽고, action은 <strong>연속값</strong>(0.31)으로 낸다. 출력을 글자로 내면 Week 2의 숫자 토큰 정밀도 문제를 그대로 겪기 때문이다.</li>
+<li>고칠 점: “noise에서 사진 만들기”는 transformer의 특기가 아니라 <strong>diffusion / flow matching이라는 생성 방식</strong>의 특징이다. transformer는 그 안에서 “어느 방향으로 고칠지”를 계산하는 신경망일 뿐.</li>
+</ul>
+<p><strong>Q. knowledge insulation을 한 줄로?</strong></p>
+<ul>
+<li>action expert는 VLM을 <strong>읽기만</strong> 한다. 행동을 배우는 학습 신호는 VLM으로 넘어가지 않아서, VLM이 알던 지식이 지켜진다.</li>
+</ul>
+<p><strong>Q. π0.5의 attention mask 그림은 무슨 뜻이야?</strong></p>
+<ul>
+<li><strong>“누가 누구를 볼 수 있는가”를 정해 둔 규칙표</strong>. 앞의 “한 방향 attention”을 칸 단위로 그린 것.
+<ul>
+<li>세로줄(query) = 보는 쪽, 가로칸(key) = 보이는 쪽. 검은 칸 = 볼 수 있다, 흰 칸 = 못 본다.</li>
+<li>토큰 순서: 이미지 16 | 지시 + 상태 9 | FAST 3 | action 8</li>
+</ul>
+</li>
+<li>② 세로 0~24줄 × 가로 25~35칸이 흰색: prefix는 FAST와 action을 못 본다. <strong>정보는 prefix → action 한 방향</strong>.</li>
+<li>③ 세로 28~35줄 × 가로 25~27칸이 흰색: <strong>action은 FAST를 못 본다</strong>. FAST는 같은 행동을 글자로 적은 정답이라, 보이면 장면을 안 보고 답을 베낄 수 있다.</li>
+<li>한 줄: action은 장면·지시·상태만 보고 행동을 만든다. 글자로 적힌 정답(FAST)은 가려 둔다.</li>
+</ul>
+<h3 id="week-3--section-4-lab-34">Week 3 · Section 4 (Lab 3–4)</h3>
+<p><strong>Q. 회귀(MSE)는 “noise도 시간도 없다”는 게 무슨 뜻이야?</strong></p>
+<ul>
+<li><strong>noise</strong>: 이해한 대로 noise를 안 쓴다. 관측만 넣고 바로 숫자를 낸다.</li>
+<li><strong>시간</strong>: 실제 시계 시간이 아니라 <strong>flow matching의 시간 t</strong>다. flow는 t=0(noise) → t=1(행동)을 여러 step으로 나눠 조금씩 고친다. MSE는 이런 단계 없이 <strong>한 번 계산하면 끝</strong>.</li>
+</ul>
+<p><strong>Q. “closed-loop에서는 MSE도 도착한다”는 이 task가 closed loop라는 말이야?</strong></p>
+<ul>
+<li>task 자체가 closed loop라는 말은 아니다. 같은 정책을 <strong>두 방식으로 평가</strong>한다.
+<ul>
+<li><strong>첫 chunk만 보기(open-loop)</strong>: chunk 하나만 실행하고 방향만 본다. MSE는 두 목표 사이로 간다.</li>
+<li><strong>이어서 실행(closed-loop)</strong>: chunk 실행 → 다시 관측 → 다음 chunk를 끝까지 반복하고 도착했는지 본다.</li>
+</ul>
+</li>
+<li>이어서 실행하면 MSE도 처음엔 가운데로 조금 가지만, 그러면 손끝이 정중앙에서 살짝 어긋난다. 다시 관측할 때 <strong>좌우 대칭이 깨져서</strong> 가까운 쪽으로 간다. 그래서 도착률 MSE 0.62, flow 0.57.</li>
+</ul>
+<p><strong>Q. flow의 숙제, RTC는?</strong></p>
+<ul>
+<li>앞선 실험에서 flow는 chunk마다 noise를 새로 뽑아, <strong>매번 같은 목표를 고르지 않았다</strong>(도중에 목표를 바꿀 수 있다). 그래서 chunk 사이 일관성 장치가 필요하다.</li>
+<li><strong>RTC (real-time chunking)</strong>: 다음 chunk를 만들 때, 이미 실행하기로 정해진 앞부분은 고정하고 나머지만 거기에 이어지게 채운다. (Physical Intelligence, 2025) <strong>(확인 필요)</strong></li>
+</ul>
+<p><strong>Q. multimodal이 이미지+언어 그 멀티모달이야?</strong></p>
+<ul>
+<li><strong>다르다.</strong> 여기서 mode는 **“정답의 갈래”**다. 같은 상황에 정답이 여러 개(왼손/오른손, 위로/아래로 돌아가기)인 것.</li>
+<li>사람 시연은 거의 항상 multimodal이다. 그래서 π0·π0.5, RLDX-1, DreamZero가 모두 flow matching을 쓴다.</li>
+<li>FAST처럼 행동을 토큰으로 바꿔 다음 토큰을 샘플링해도 풀 수 있다(대신 느림).</li>
+<li>MSE가 평균으로 가는 건 <strong>모델 크기가 아니라 손실 함수의 성질</strong>이다. 정답이 둘이면 제곱 오차 합을 최소로 만드는 답은 둘의 평균이다.</li>
+</ul>
+<p><strong>Q. VQA가 뭐야?</strong></p>
+<ul>
+<li><strong>Visual Question Answering</strong>. 그림과 질문을 주면 글자로 답하는 과제. 사진 보여 주고 “고양이 몇 마리?” → “2”.</li>
+<li>VLM이 그림을 제대로 이해하는지 재는 대표 시험이다.</li>
+<li>이 장난감에서는 “where is the red ?” → “x3 y5”처럼 위치 칸을 답하는 것.</li>
+<li>VQA를 계속 맞히면 = VLM이 <strong>원래 알던 것을 잊지 않았다</strong>는 뜻.</li>
+</ul>
+<p><strong>Q. knowledge insulation 실험은 (가)(나) × 5가지 = 10개를 비교하는 거야?</strong></p>
+<ul>
+<li><strong>아니다. 5개다.</strong> (노트북 <code>KI_CONDS</code>로 확인)
+<ul>
+<li>①~④는 모두 <strong>(가) VQA만 배운 VLM</strong>에서 출발.</li>
+<li>⑤만 <strong>(나) VQA + FAST VLM</strong>에서 출발.</li>
+</ul>
+</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>방법</th><th>출발</th><th>stop-grad</th><th>VQA co-train</th><th>FAST 예측</th><th>VLM freeze</th><th>VQA 유지</th><th>성공률</th></tr></thead><tbody><tr><td>① joint</td><td>(가)</td><td>–</td><td>–</td><td>–</td><td>–</td><td>0.00</td><td>0.90</td></tr><tr><td>② freeze</td><td>(가)</td><td>–</td><td>–</td><td>–</td><td>✓</td><td>1.00</td><td>0.04</td></tr><tr><td>③ joint + co-train</td><td>(가)</td><td>–</td><td>✓</td><td>–</td><td>–</td><td>1.00</td><td>0.85</td></tr><tr><td>④ KI</td><td>(가)</td><td>✓</td><td>✓</td><td>✓</td><td>–</td><td>1.00</td><td>0.75</td></tr><tr><td>⑤ π0.5 순서</td><td><strong>(나)</strong></td><td>✓</td><td>✓</td><td>✓</td><td>–</td><td>1.00</td><td>0.85</td></tr></tbody></table>
+<ul>
+<li>①→④는 변인을 하나씩 더하고, <strong>④와 ⑤는 출발 VLM만 다르다</strong> → “FAST를 미리 배우면 달라지나”의 답.</li>
+<li>결론: 다 열면(①) VLM이 지식을 잊고, 고정하면(②) 행동을 못 배운다. VQA를 섞어 복습하거나(③) 행동을 FAST 글자로 배우게 하면(④⑤) 둘 다 지킨다.</li>
+<li><strong>성공률만 보면 VLM이 망가진 것을 모른다</strong>(①: 성공률 0.90인데 VQA 0.00). 공개 π0.5를 openpi/LeRobot으로 그대로 미세조정하면 ① 조건이 된다(공개 코드에 stop-gradient가 없어서).</li>
+<li>H2 단서: ② freeze는 VQA를 완벽히 맞히는 VLM인데도 행동을 못 배웠다. “어디 있나”를 말할 줄 아는 표현이 그대로 “거기로 가기”에 쓰이지는 않는다.</li>
+</ul>
+<p><strong>Q. co-train이 뭐야?</strong></p>
+<ul>
+<li>새 일을 학습시키면서 <strong>원래 하던 일의 데이터도 같이 섞어</strong> 학습하는 것. 일종의 복습.</li>
+<li>비유: 영어를 새로 배우면서 수학 문제도 계속 같이 풀게 하면 수학을 안 잊는다.</li>
+<li>이 실험에서는 batch마다 로봇 행동 데이터 128개 + VQA 데이터 64개를 같이 넣고 두 오차를 더해서 학습한다(코드의 <code>if cotrain:</code>).</li>
+</ul>
+<p><strong>Q. FAST 토큰이 뭐야?</strong></p>
+<ul>
+<li>로봇 행동(연속된 숫자 표)을 <strong>언어 모델이 쓸 수 있는 글자(토큰)로 바꾼 것</strong>. Physical Intelligence가 만든 방법이고, FAST = Frequency-space Action Sequence Tokenization.</li>
+<li>왜 필요한가: VLM은 “다음 글자 맞히기”만 할 줄 안다. 0.12, −0.53 같은 연속값은 그대로 못 쓴다.</li>
+<li>바꾸는 과정 <strong>(확인 필요)</strong>:
+<ol>
+<li>action chunk를 <strong>주파수 성분</strong>으로 바꾼다(DCT). “천천히 변하는 큰 움직임”과 “빠르게 떨리는 작은 움직임”으로 나누기. 음악을 낮은음·높은음으로 나누는 것과 비슷.</li>
+<li>큰 성분만 남기고 반올림해서 정수로.</li>
+<li>자주 나오는 정수 묶음을 단어처럼 묶어 토큰으로.</li>
+</ol>
+</li>
+<li><strong>양방향이다</strong>: 행동 → 토큰(인코딩), 토큰 → 행동(디코딩). 반올림 때문에 디코딩한 행동은 원래와 거의 같지만 완전히 같지는 않다(JPEG처럼 손실 압축).</li>
+<li><strong>π0.5는 실제 행동을 FAST로 만들지 않는다.</strong> (여기 헷갈리기 쉬움)
+<ul>
+<li><strong>π0-FAST</strong>: FAST 토큰을 하나씩 생성 → 디코딩해서 로봇을 움직인다. 느리다.</li>
+<li><strong>π0.5</strong>: FAST는 <strong>학습할 때만</strong> 쓴다. VLM이 “이 장면에서는 이런 행동”을 글자로 배우게 해서 벡터에 행동 정보를 넣는 용도. 실제 행동은 action expert가 flow로 만든다.</li>
+<li>즉 π0.5에서 FAST는 “행동을 내보내는 출구”가 아니라 <strong>“VLM에게 행동을 가르치는 교재”</strong>.</li>
+</ul>
+</li>
+<li><strong>로봇 전용인가?</strong> 주파수 변환(DCT) 자체는 JPEG, MP3와 같은 일반 원리다. 로봇 움직임은 <strong>매끄러워서</strong>(팔은 순간이동 안 함) 낮은 주파수 몇 개로 거의 다 표현되고, 그래서 압축이 잘 된다. 매끄러운 연속 시계열이면 어디든 쓸 수 있다.</li>
+<li>FAST가 나오는 곳: π0.5 attention mask(action이 못 보게 가림), knowledge insulation 실험의 (나) VLM과 ④⑤(stop-gradient 때문에 VLM이 행동을 배우는 통로가 FAST 하나뿐).</li>
+<li><strong>(확인 필요)</strong> 장난감 노트북의 FAST(토큰 3개)가 실제로 주파수 변환을 거치는지, 단순히 칸으로 나눈 것인지는 코드로 확인하지 않았다.</li>
+</ul>
+<hr>
+<h2 id="3-흔한-오해와-바로잡기">3. 흔한 오해와 바로잡기</h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>흔한 오해</th><th>정확한 말</th></tr></thead><tbody><tr><td>adapter가 이미지를 언어 공간으로 옮겨 단어처럼 만든다</td><td>adapter는 크기만 맞춘다. 이미지 토큰은 어떤 단어와도 가깝지 않다. 단어처럼 읽히는 건 LLM 뒤쪽 층에서</td></tr><tr><td>방식과 관계없이 글자는 잘 읽는다</td><td>해상도가 충분하고 언어 지식이 도울 때 잘 읽는다. 무작위 일련번호는 더 빨리 무너진다</td></tr><tr><td>이미지 토큰에 위치 정보가 빠져 있다</td><td>위치는 들어 있다(R² 0.84/0.73). 다만 거칠다(오차 1~2토큰)</td></tr><tr><td>위치에도 쉬운/어려운 난이도가 있다</td><td>쉬운 도형에서 더 못한다(0.16 vs 0.86). 가르는 건 학습 데이터 분포</td></tr><tr><td>세 VLA 모두 VLM에서 출발</td><td>DreamZero는 영상 생성 모델에서 출발</td></tr><tr><td>VLA인데 여전히 VLM스럽다</td><td>π0.5만 맞다. 행동 쪽 몫: 12% / 34% / 0.4%</td></tr><tr><td>weight가 토큰별로 다르다</td><td>토큰 <strong>종류별</strong>(prefix / action)</td></tr><tr><td>flow의 “속도” = 관절 속도</td><td>noise를 어느 쪽으로 얼마나 고칠지</td></tr><tr><td>flow는 state를 깎아서 행동을 만든다</td><td>state는 읽기만 하는 참고 자료. 깎이는 건 noise 표</td></tr><tr><td>noise에서 만드는 건 transformer의 특기</td><td>diffusion / flow matching 방식의 특징. transformer는 계산기</td></tr><tr><td>위치 번호 = 로봇 위치</td><td>토큰의 자리 번호(position)</td></tr><tr><td>Lab 4 실험은 (가)(나) × 5 = 10개</td><td>5개. ⑤만 (나)에서 출발</td></tr><tr><td>누적 배속을 다시 곱한다</td><td>표의 숫자가 이미 누적값</td></tr></tbody></table>
+<hr>
+<h2 id="4-용어-사전">4. 용어 사전</h2>
+<h3 id="구조부품">구조·부품</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>용어</th><th>쉬운 설명</th></tr></thead><tbody><tr><td><strong>VLM</strong></td><td>Vision-Language Model. 그림과 글을 같이 읽고 글로 답하는 모델</td></tr><tr><td><strong>VLA</strong></td><td>Vision-Language-Action. VLM에 로봇 행동 출력을 붙여 한 모델로 같이 학습한 것</td></tr><tr><td><strong>patch</strong></td><td>이미지를 자른 작은 정사각형 조각. Qwen2.5-VL은 14px</td></tr><tr><td><strong>ViT</strong></td><td>Vision Transformer. patch들을 받아 “무엇이 어디 있나”를 벡터에 담는 이미지 인코더</td></tr><tr><td><strong>SigLIP</strong></td><td>π0.5가 쓰는 이미지 인코더(ViT의 한 종류)</td></tr><tr><td><strong>2×2 merge</strong></td><td>이웃한 patch 4개를 하나로 묶기. 그래서 토큰 하나 = 28px</td></tr><tr><td><strong>adapter (merger, projector)</strong></td><td>ViT 출력의 칸 수를 LLM 입구 칸 수로 맞추는 작은 MLP. LLM과 짝</td></tr><tr><td><strong>MLP</strong></td><td>가장 기본적인 신경망 층 묶음(곱하기 → 비선형 → 곱하기)</td></tr><tr><td><strong>embedding</strong></td><td>토큰을 벡터(숫자 목록)로 바꾼 것</td></tr><tr><td><strong>hidden state</strong></td><td>LLM이 층을 지나며 들고 있는 각 토큰의 벡터</td></tr><tr><td><strong>lm_head</strong></td><td>마지막 벡터를 단어표에 대 보고 다음 단어 확률을 내는 부품</td></tr><tr><td><strong>action head / action expert</strong></td><td>hidden state를 읽어 관절값(연속값)을 내는 출력 부품. π0.5에서는 action expert(300M급 transformer)</td></tr><tr><td><strong>prefix</strong></td><td>VLM이 읽는 쪽 토큰 묶음: 이미지 + 지시문 + state</td></tr><tr><td><strong>MoT (Mixture of Transformers)</strong></td><td>토큰 종류마다 다른 weight를 쓰되 attention은 하나로 같이 하는 구조. π0.5의 VLM + action expert</td></tr><tr><td><strong>DiT</strong></td><td>Diffusion Transformer. diffusion/flow 생성에 쓰는 transformer. DreamZero의 본체</td></tr><tr><td><strong>proprio (state)</strong></td><td>로봇이 관절 센서로 아는 자기 상태(관절 각도 등)</td></tr><tr><td><strong>action chunk</strong></td><td>한 번에 만드는 미래 행동 표. π0.5는 50행 × 관절 수</td></tr><tr><td><strong>그리퍼</strong></td><td>로봇 손(집게). action chunk의 마지막 열</td></tr></tbody></table>
+<h3 id="위치번호">위치·번호</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>용어</th><th>쉬운 설명</th></tr></thead><tbody><tr><td><strong>position (자리 번호)</strong></td><td>토큰이 줄의 몇 번째인지. transformer는 순서를 모르니 붙여 줘야 한다</td></tr><tr><td><strong>RoPE</strong></td><td>자리 번호를 벡터를 “회전”시키는 방식으로 넣는 방법</td></tr><tr><td><strong>M-RoPE</strong></td><td>Qwen2.5-VL의 RoPE. 이미지 토큰에 (시간 t, 행 h, 열 w) 세 방향 번호</td></tr><tr><td><strong>1D RoPE</strong></td><td>한 줄 번호 하나뿐. π0.5(Gemma)</td></tr><tr><td><strong>localization</strong></td><td>사진 속 물체의 위치를 짚기</td></tr><tr><td><strong>bbox</strong></td><td>bounding box. 물체를 감싸는 네모의 좌표</td></tr><tr><td><strong>IoU</strong></td><td>예측 네모와 정답 네모가 얼마나 겹치나(0~1). 0.5 넘으면 보통 “맞았다”</td></tr><tr><td><strong>COCO</strong></td><td>일상 사진 + 물체 네모 정답이 있는 대표 데이터셋</td></tr><tr><td><strong>center bias</strong></td><td>사람이 피사체를 가운데 두고 찍어서, 사진 속 물체가 가운데 몰려 있는 성질</td></tr></tbody></table>
+<h3 id="들여다보는-도구">들여다보는 도구</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>용어</th><th>쉬운 설명</th></tr></thead><tbody><tr><td><strong>logit lens</strong></td><td>중간 층 벡터를 단어표에 미리 대 보고 “이 층에서는 무슨 단어에 가깝나”를 보는 도구</td></tr><tr><td><strong>linear probe</strong></td><td>벡터에서 어떤 정보(예: 위치)를 직선 회귀로 꺼내 보기. 꺼내지면 “그 정보가 벡터에 있다”</td></tr><tr><td><strong>R²</strong></td><td>probe가 얼마나 잘 맞혔나(1이면 완벽, 0이면 못 맞힘)</td></tr><tr><td><strong>cosine 유사도</strong></td><td>두 벡터의 방향이 얼마나 같나(1 같음, 0 무관)</td></tr><tr><td><strong>attention 지도</strong></td><td>어떤 토큰이 이미지의 어느 칸을 얼마나 보는지 격자에 칠한 그림</td></tr><tr><td><strong>attention sink</strong></td><td>질문과 상관없이 attention을 많이 받는 토큰. 남는 attention을 버리는 자리</td></tr><tr><td><strong>lift</strong></td><td>면적에 비해 attention이 몇 배 몰렸나(5.3배 등)</td></tr><tr><td><strong>p(yes)</strong></td><td>“X가 있나?”에 yes라고 답할 확률</td></tr></tbody></table>
+<h3 id="비용">비용</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>용어</th><th>쉬운 설명</th></tr></thead><tbody><tr><td><strong>prefill</strong></td><td>입력 토큰 전체를 처음 한 번 계산하는 단계. 토큰이 많을수록 느리다</td></tr><tr><td><strong>FLOP / TFLOP</strong></td><td>실수 연산 한 번 / 1조 번. 계산의 <strong>양</strong></td></tr><tr><td><strong>TFLOP/s</strong></td><td>1초에 하는 TFLOP. 계산 <strong>속도</strong></td></tr><tr><td><strong>KV cache / prefix cache</strong></td><td>이미 계산한 K, V를 저장해 두고 다시 쓰기. π0.5는 VLM 쪽을 한 번 계산하고 flow 10 step 동안 재사용</td></tr><tr><td><strong>CFG</strong></td><td>Classifier-Free Guidance. 조건 있는 생성과 없는 생성을 두 번 돌려 차이를 키우는 기법. 계산이 2배</td></tr><tr><td><strong>양자화</strong></td><td>숫자를 더 적은 비트로 저장해 빠르게 하기</td></tr><tr><td><strong>FastV 등</strong></td><td>앞쪽 층에서 중요하지 않은 이미지 토큰을 골라 버리는 실전 기법</td></tr></tbody></table>
+<h3 id="학습생성">학습·생성</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>용어</th><th>쉬운 설명</th></tr></thead><tbody><tr><td><strong>loss (손실)</strong></td><td>예측이 정답과 얼마나 다른지. 이걸 줄이도록 학습</td></tr><tr><td><strong>gradient</strong></td><td>loss를 줄이려면 weight를 어느 쪽으로 바꿀지 알려 주는 신호</td></tr><tr><td><strong>회귀 / MSE</strong></td><td>숫자를 바로 맞히기. MSE = 예측과 정답 차이의 제곱 평균. 정답이 둘이면 평균으로 간다</td></tr><tr><td><strong>diffusion / flow matching</strong></td><td>noise에서 출발해 여러 step 동안 조금씩 고쳐 결과를 만드는 생성 방식</td></tr><tr><td><strong>velocity (속도)</strong></td><td>flow에서 “지금 값을 어느 쪽으로 얼마나 고칠지”. 로봇 속도 아님</td></tr><tr><td><strong>시간 t</strong></td><td>flow 안의 진행도. 0 = noise, 1 = 완성. 실제 시간 아님</td></tr><tr><td><strong>flow step</strong></td><td>고치기를 몇 번 하나. π0.5는 10번</td></tr><tr><td><strong>multimodal (행동 쪽)</strong></td><td>같은 상황에 정답 행동이 여러 갈래. 이미지+언어 멀티모달과 다른 뜻</td></tr><tr><td><strong>open-loop / closed-loop</strong></td><td>한 번 정한 걸 끝까지 실행 / 실행 중 다시 보고 다시 정하기</td></tr><tr><td><strong>RTC</strong></td><td>real-time chunking. 다음 chunk를 만들 때 이미 실행이 정해진 앞부분은 고정</td></tr><tr><td><strong>BC (behavior cloning)</strong></td><td>시연 데이터의 “관측 → 행동”을 그대로 따라 하도록 학습. 오늘 학습은 전부 BC</td></tr><tr><td><strong>freeze</strong></td><td>weight를 고정해 학습에서 빼기</td></tr><tr><td><strong>joint 학습</strong></td><td>전체를 한꺼번에 학습. action 오차가 VLM weight까지 바꾼다</td></tr><tr><td><strong>co-train</strong></td><td>새 일 데이터에 원래 일(VQA) 데이터를 섞어 학습. 복습</td></tr><tr><td><strong>stop-gradient (sg)</strong></td><td>값은 읽게 하되 오차 신호는 그 길로 못 흐르게 막기</td></tr><tr><td><strong>knowledge insulation (KI)</strong></td><td>stop-gradient + FAST 예측 + co-train. action expert는 VLM을 읽기만 하고, VLM은 FAST로 행동을 배운다</td></tr><tr><td><strong>catastrophic forgetting</strong></td><td>새 걸 배우다 원래 알던 걸 통째로 잊는 것</td></tr><tr><td><strong>VQA</strong></td><td>Visual Question Answering. 그림 + 질문 → 글자 답</td></tr><tr><td><strong>FAST</strong></td><td>행동 표를 주파수 성분으로 바꿔 글자 토큰으로 만드는 방법. π0.5에서는 VLM을 가르치는 교재</td></tr><tr><td><strong>DCT</strong></td><td>신호를 주파수 성분으로 나누는 변환. JPEG, MP3와 같은 원리</td></tr><tr><td><strong>π0-FAST</strong></td><td>FAST 토큰을 직접 생성해 행동으로 디코딩하는 모델. 느림</td></tr><tr><td><strong>auxiliary loss</strong></td><td>본래 목표 옆에 덧붙이는 연습 문제. 표현을 좋게 만드는 데 씀</td></tr><tr><td><strong>Gaussian policy</strong></td><td>행동의 평균과 분산을 내는 정책. 봉우리가 하나라 정답이 둘이면 평균에 둔다</td></tr><tr><td><strong>stochastic policy</strong></td><td>같은 관측에도 행동을 확률적으로 뽑는 정책. flow 정책이 표현력 큰 예</td></tr><tr><td><strong>RECAP</strong></td><td>advantage(얼마나 잘했나)를 조건으로 넣는 지도학습. RLDX-1, π*0.6이 씀</td></tr></tbody></table>
+<h3 id="모델-이름">모델 이름</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>이름</th><th>한 줄</th></tr></thead><tbody><tr><td><strong>Qwen2.5-VL-7B</strong></td><td>Week 2에서 해부한 VLM. ViT 32층 + LLM 28층(폭 3,584)</td></tr><tr><td><strong>π0</strong></td><td>Physical Intelligence의 첫 VLA. flow matching action expert</td></tr><tr><td><strong>π0.5</strong></td><td>π0 + 두 단계 학습 + knowledge insulation. VLM 옆에 action expert, 층마다 연결. 행동 쪽 12%</td></tr><tr><td><strong>π0.6 / π*0.6</strong></td><td>π0.5의 후속. 전체 레시피는 ⑤ 순서</td></tr><tr><td><strong>RLDX-1</strong></td><td>VLM은 요약 64개만 넘기고, 따로 둔 큰 action 모델(34%)이 행동을 만든다. 기억 등을 더함</td></tr><tr><td><strong>DreamZero</strong></td><td>영상 생성 모델 하나가 미래 영상과 행동을 함께 만든다. 행동 쪽 0.4%. 계산량 약 500배</td></tr><tr><td><strong>mini π0.5</strong></td><td>노트북의 장난감. π0.5와 같은 부품을 1.55M 파라미터로 줄인 것</td></tr><tr><td><strong>openpi / LeRobot</strong></td><td>π0.5 공개 코드 / 로봇 학습 라이브러리. 공개 코드에는 stop-gradient가 없다</td></tr></tbody></table>
+<hr>
+<h2 id="5-숫자-치트시트-7b-실측--week-3-실습-실행">5. 숫자 치트시트 (7B 실측 + Week 3 실습 실행)</h2>
+<h3 id="week-2">Week 2</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>항목</th><th>숫자</th></tr></thead><tbody><tr><td>사진 336×448</td><td>patch 768개 → 토큰 192개</td></tr><tr><td>adapter 크기</td><td>44.6M = LLM의 0.6%, ViT의 약 1/14</td></tr><tr><td>LLM 입력</td><td>220 토큰 = 글자 28 + 이미지 192</td></tr><tr><td>벡터 길이 중앙값</td><td>단어 0.95 vs 이미지 54.70</td></tr><tr><td>이미지 토큰–가장 가까운 단어 cosine</td><td>0.076 (무작위 0.074)</td></tr><tr><td>섞기(왼쪽 도형 맞히기)</td><td>원본 1.00 / ViT 뒤 섞기 1.00 / ViT 앞 섞기 0.55</td></tr><tr><td>위치 probe (ViT+adapter 뒤)</td><td>행 R² 0.84, 열 0.73 (오차 1.1 / 1.8 토큰)</td></tr><tr><td>해상도 vs 시간</td><td>토큰 336 → prefill 33ms, 768 → 67ms, 3,072 → 395ms</td></tr><tr><td>픽셀 = 토큰이면</td><td>150,528 토큰, 784배</td></tr><tr><td>logit lens ROBOT 순위</td><td>L24 13,279등 → L28 2등</td></tr><tr><td>OCR 글자 크기</td><td>무작위 10px 7/10, 8px 2/10, 6px 0/10. 실제 단어 8px 8/10</td></tr><tr><td>OCR 해상도(문자 일치)</td><td>16토큰 0.10, 36 0.80, 64 0.94, 144 이상 1.00</td></tr><tr><td>Lab 4-1 도형 bbox</td><td>중심 오차 38.8px(1.38토큰), IoU 중앙값 0.16</td></tr><tr><td>Lab 4-2</td><td>절대 0.79, 상대 0.94 (N=33)</td></tr><tr><td>Lab 4-3 COCO bbox</td><td>IoU 중앙값 0.86, IoU>0.5 비율 0.78</td></tr><tr><td>Lab 5</td><td>질문 단어 lift 5.3배, sink 5칸이 약 20%</td></tr><tr><td>Lab 6-1</td><td>테두리 20%: 면적 36%, 물체 18% / 가운데 20%: 면적 4%, 물체 12%</td></tr><tr><td>Lab 6-2 가장자리 물체 25% 남김</td><td>외곽 버리기 0.82 → 0.16, 무작위 0.60, 질문 attention 0.82 유지</td></tr><tr><td>Lab 6-3</td><td>2,155토큰 235ms → 1,095 99ms → 565 47ms, p(yes) 0.99 유지</td></tr></tbody></table>
+<h3 id="week-3">Week 3</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>항목</th><th>숫자</th></tr></thead><tbody><tr><td>행동 쪽 부품 비중</td><td>π0.5 12%, RLDX-1 34%, DreamZero 0.4%</td></tr><tr><td>행동 한 번 계산량</td><td>π0.5 3.6, RLDX-1 4.4, DreamZero 1,851 TFLOP</td></tr><tr><td>DreamZero 최적화</td><td>5.7초 → 150ms (누적 38배, 줄인 건 step 수)</td></tr><tr><td>π0.5 action chunk</td><td>50행 × 관절 수, flow 10 step</td></tr><tr><td>mini π0.5 prefix cache</td><td>34.7 → 22ms. 이 장난감은 flow 1 step으로도 된다(정답이 하나뿐이라)</td></tr><tr><td>Lab 3 첫 chunk가 목표 하나로</td><td>MSE 0.28, flow 0.84</td></tr><tr><td>Lab 3 첫 chunk가 가운데로</td><td>MSE 0.19, flow 0.02</td></tr><tr><td>Lab 3 closed-loop 도착률</td><td>MSE 0.62, flow 0.57</td></tr><tr><td>Lab 4 (VQA 유지 / 성공률)</td><td>① 0.00/0.90 ② 1.00/0.04 ③ 1.00/0.85 ④ 1.00/0.75 ⑤ 1.00/0.85</td></tr></tbody></table>
+<hr>
+<hr>
+<h2 id="6-확인이-필요한-것">6. 확인이 필요한 것</h2>
+<p>원문이나 코드로 아직 대조하지 않은 내용이다. 본문에서 **(확인 필요)**로 표시한 곳과 같다.</p>
+<ul>
+<li>π0.5 attention head의 수와 크기(8 × 256): openpi 설정을 기억으로 적었다.</li>
+<li>RTC, FAST, FAST+의 세부 동작: 원리 요약은 기억 기반이다.</li>
+<li>실습 노트북의 장난감 FAST(토큰 3개)가 실제로 주파수 변환(DCT)을 거치는지, 단순히 칸으로 나눈 것인지.</li>
+<li>Week 3 Lab 5–6(기억, 핵심 질문 검증)은 아직 같이 보지 않았다. 1장의 H1–H4 가운데 Lab 6 결과에 기대는 부분은 그 실습을 보고 다시 확인해야 한다.</li>
+</ul><div class="notes-editor" hidden data-path="content/study/vlm-vla-terms-and-confusing-concepts/index.ko.md" data-notes data-pagefind-ignore data-astro-cid-krmc5xkp><button type="button" class="ne-open" data-astro-cid-krmc5xkp>내 생각 쓰기</button><form class="ne-form" hidden data-astro-cid-krmc5xkp><textarea rows="8" aria-label="내 생각 (markdown)" placeholder="markdown 으로 쓰기" data-astro-cid-krmc5xkp></textarea><div class="ne-actions" data-astro-cid-krmc5xkp><button type="submit" data-astro-cid-krmc5xkp>저장</button><button type="button" class="ne-delete" data-astro-cid-krmc5xkp>지우기</button><button type="button" class="ne-cancel" data-astro-cid-krmc5xkp>취소</button><span class="ne-status" role="status" data-astro-cid-krmc5xkp></span></div></form></div><div class="post-admin" hidden data-dir="content/study/vlm-vla-terms-and-confusing-concepts" data-lang="ko" data-incoming="[]" data-relations="[{&quot;from&quot;:&quot;content/study/vlm-vla-terms-and-confusing-concepts&quot;,&quot;target&quot;:&quot;concept-notes-on-llms-and-vlms&quot;,&quot;label&quot;:&quot;관련&quot;,&quot;title&quot;:&quot;LLM과 VLM 개념 노트&quot;}]" data-pagefind-ignore data-astro-cid-krmc5xkp></div></div><nav class="toc" aria-labelledby="toc-h" data-pagefind-ignore data-astro-cid-krmc5xkp><h2 id="toc-h" data-astro-cid-krmc5xkp>목차</h2><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#1-전체-흐름을-한-장으로" data-astro-cid-krmc5xkp>1. 전체 흐름을 한 장으로</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#2-헷갈리기-쉬운-포인트-질문--답" data-astro-cid-krmc5xkp>2. 헷갈리기 쉬운 포인트 (질문 → 답)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-2--section-1-lab-03" data-astro-cid-krmc5xkp>Week 2 · Section 1 (Lab 0–3)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-2--section-2-lab-46" data-astro-cid-krmc5xkp>Week 2 · Section 2 (Lab 4–6)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-3--section-3-lab-12" data-astro-cid-krmc5xkp>Week 3 · Section 3 (Lab 1–2)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-3--section-4-lab-34" data-astro-cid-krmc5xkp>Week 3 · Section 4 (Lab 3–4)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#3-흔한-오해와-바로잡기" data-astro-cid-krmc5xkp>3. 흔한 오해와 바로잡기</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#4-용어-사전" data-astro-cid-krmc5xkp>4. 용어 사전</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#구조부품" data-astro-cid-krmc5xkp>구조·부품</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#위치번호" data-astro-cid-krmc5xkp>위치·번호</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#들여다보는-도구" data-astro-cid-krmc5xkp>들여다보는 도구</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#비용" data-astro-cid-krmc5xkp>비용</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#학습생성" data-astro-cid-krmc5xkp>학습·생성</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#모델-이름" data-astro-cid-krmc5xkp>모델 이름</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#5-숫자-치트시트-7b-실측--week-3-실습-실행" data-astro-cid-krmc5xkp>5. 숫자 치트시트 (7B 실측 + Week 3 실습 실행)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-2" data-astro-cid-krmc5xkp>Week 2</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#week-3" data-astro-cid-krmc5xkp>Week 3</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#6-확인이-필요한-것" data-astro-cid-krmc5xkp>6. 확인이 필요한 것</a></li></ol></nav></div></article><aside class="after wrap" data-pagefind-ignore data-astro-cid-krmc5xkp><section aria-labelledby="links-h" data-astro-cid-krmc5xkp><h2 id="links-h" data-astro-cid-krmc5xkp>연결된 글</h2><ul class="links" data-astro-cid-krmc5xkp><li data-type="study" data-astro-cid-krmc5xkp><span class="rel" data-astro-cid-krmc5xkp>관련</span><a href="/ko/study/concept-notes-on-llms-and-vlms/" data-astro-cid-krmc5xkp>LLM과 VLM 개념 노트</a></li></ul></section><section aria-labelledby="related-h" data-astro-cid-krmc5xkp><h2 id="related-h" data-astro-cid-krmc5xkp>같은 태그의 글</h2><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-10-30" data-astro-cid-gc2g3jd6>2026년 10월 30일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/vla-hwbench-where-the-time-goes/" data-astro-cid-gc2g3jd6>VLA-HWBench: Where the Time Goes When VLA Models Run on Edge Hardware</a></h3><p class="summary" data-astro-cid-gc2g3jd6>VLA-HWBench는 18개 오픈 VLA 모델을 NVIDIA Jetson AGX Thor와 AMD Ryzen AI Max+ PRO 395에서 7단계 호출 분해로 측정하고, 컴파일·전문 백엔드·저정밀화 최적화의 지연 효과를 분석한다. 결과적으로 엣지 VLA 지연은 모델 크기보다 액션 생성 방식과 런타임·플랫폼에 따라 달라진다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/task/benchmarking/" title="task/benchmarking" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>벤치마크·성능 측정</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/architecture/vision-language-action/" title="method/architecture/vision-language-action" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>아키텍처</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>비전-언어-행동 모델(VLA)</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/inference/" title="method/inference" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>추론 최적화</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/" title="domain/robotics" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>로보틱스</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/performance/" title="domain/performance" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>성능 분석</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/hardware-architecture/" title="domain/hardware-architecture" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>하드웨어 아키텍처</span></a></li></ul></div></article><article class="row" data-type="clip" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>클립</span><time datetime="2026-10-29" data-astro-cid-gc2g3jd6>2026년 10월 29일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/clips/breaking-down-cosmos-3-architecture-and/" data-astro-cid-gc2g3jd6>COSMOS-3 뜯어보기: 아키텍처와 Mixture of Transformers 정리</a></h3><p class="summary" data-astro-cid-gc2g3jd6>COSMOS-3의 Reasoner/Generator 분리 구조, MoT 기반 멀티모달 학습, 디퓨전 생성과 월드 액션 모델, 로봇 조작용 통합 액션 스페이스를 정리한다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/architecture/diffusion/" title="method/architecture/diffusion" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>아키텍처</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>디퓨전</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/world-model/" title="method/world-model" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>월드 모델</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/multimodal/" title="domain/multimodal" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>멀티모달</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/architecture/mixture-of-transformers/" title="method/architecture/mixture-of-transformers" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>아키텍처</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>트랜스포머 혼합(MoT)</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-07" data-astro-cid-gc2g3jd6>2026년 12월 7일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/dq-flow-depth-supervised-query-flow/" data-astro-cid-gc2g3jd6>DQ-Flow: Depth-Supervised Query Flow Matching for Humanoid Whole-Body Loco-Manipulation</a></h3><p class="summary" data-astro-cid-gc2g3jd6>27자유도 휴머노이드의 전신 이동·조작에서, 머리 RGB 한 장과 고유감각으로 하위 제어기용 참조 궤적을 만드는 flow-matching 정책이다. 학습 때만 쓰는 깊이 예측과 깊이·행동 쿼리를 더해 작업 4개 엄격 성공을 45% 에서 76% 로 올리고, 깊이는 집기를, 쿼리는 집은 뒤 단계 진행을 돕는다는 것을 단계별로 보인다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/imitation-learning/" title="method/imitation-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>모방학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/humanoid/" title="domain/robotics/humanoid" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>휴머노이드</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/locomotion/" title="domain/robotics/locomotion" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>보행·이동</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/flow-matching/" title="method/flow-matching" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>플로 매칭</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/loco-manipulation/" title="domain/robotics/loco-manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>이동·조작</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-07" data-astro-cid-gc2g3jd6>2026년 12월 7일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/seeingtouch-grounding-touch-in-vision-for/" data-astro-cid-gc2g3jd6>SeeingTouch: Grounding Touch in Vision for Contact-Rich Manipulation</a></h3><p class="summary" data-astro-cid-gc2g3jd6>촉각 신호를 그리퍼에 붙인 13×9 RGB LED 판에 색으로 띄워 카메라가 보게 해, 촉각 인코더 없는 RGB 정책으로 접촉 작업을 한다. 학습 전용 행동 조건부 월드 모델(WAM)로 6작업 평균 68.3% 를 내고, 처음 보는 촉각 센서 두 종에서도 재학습 없이 65.0% 를 유지한다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/imitation-learning/" title="method/imitation-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>모방학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/world-model/" title="method/world-model" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>월드 모델</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/flow-matching/" title="method/flow-matching" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>플로 매칭</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/tactile-sensing/" title="domain/robotics/tactile-sensing" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>촉각 센싱</span></a></li></ul></div></article></section></aside></main><footer class="wrap" data-astro-cid-hkbrpulz><p class="site-footer" data-astro-cid-hkbrpulz>Tech Blog</p></footer><dialog class="search" aria-label="글 검색" data-unavailable="검색 색인은 사이트를 빌드할 때 만들어집니다. npm run build 후 npm run preview 에서 확인하세요." data-astro-cid-ac66eqjo><div class="search-head" data-astro-cid-ac66eqjo><h2 data-astro-cid-ac66eqjo>글 검색</h2><button type="button" class="close" data-search-close data-astro-cid-ac66eqjo>닫기</button></div><div id="pagefind" class="search-body" data-astro-cid-ac66eqjo></div></dialog><script type="module">var e=document.querySelector(`dialog.search`),t=e.querySelector(`#pagefind`),n=!1;async function r(){if(!n){n=!0;try{let e=document.createElement(`link`);e.rel=`stylesheet`,e.href=`/pagefind/pagefind-ui.css`,document.head.append(e),await new Promise((e,t)=>{let n=document.createElement(`script`);n.src=`/pagefind/pagefind-ui.js`,n.onload=()=>e(),n.onerror=()=>t(Error(`pagefind missing`)),document.head.append(n)}),new PagefindUI({element:t,showSubResults:!0,showImages:!1,autofocus:!0})}catch{t.textContent=e.dataset.unavailable??``}}}function i(){e.showModal(),r(),t.querySelector(`input`)?.focus()}document.querySelectorAll(`[data-search-open]`).forEach(e=>e.addEventListener(`click`,i)),e.querySelector(`[data-search-close]`).addEventListener(`click`,()=>e.close()),e.addEventListener(`click`,t=>{t.target===e&&e.close()}),document.addEventListener(`keydown`,t=>{let n=t.target.tagName;e.open||n===`INPUT`||n===`TEXTAREA`||(t.key===`/`||(t.metaKey||t.ctrlKey)&&t.key.toLowerCase()===`k`)&&(t.preventDefault(),i())});</script></body></html><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_0_lang.C9cTWiA5.js"></script><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_1_lang.BhCYdHk-.js"></script>
