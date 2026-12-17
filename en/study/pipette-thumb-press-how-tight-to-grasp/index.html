@@ -1,0 +1,370 @@
+<!DOCTYPE html><html lang="en" data-astro-cid-hkbrpulz><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>How Tight Is Tight Enough? Rethinking the Grasp Criterion in a Pipette Thumb-Press RL Task | Tech Blog</title><meta name="description" content="In an RL task where fingers hold a pipette against the reaction of a thumb pressing its button, a 'moves less than 5 mm / 5 degrees' criterion failed even the scripted motion that works on the real hand. Loosening it slightly erased most of the gap between script and policy, and the real bottleneck was incomplete presses. With figures: put task success in the verdict, slip and current/heat in quality, and fix twist with a separate regrasp skill."><meta property="og:title" content="How Tight Is Tight Enough? Rethinking the Grasp Criterion in a Pipette Thumb-Press RL Task"><meta property="og:description" content="In an RL task where fingers hold a pipette against the reaction of a thumb pressing its button, a 'moves less than 5 mm / 5 degrees' criterion failed even the scripted motion that works on the real hand. Loosening it slightly erased most of the gap between script and policy, and the real bottleneck was incomplete presses. With figures: put task success in the verdict, slip and current/heat in quality, and fix twist with a separate regrasp skill."><meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e131b" media="(prefers-color-scheme: dark)"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" hreflang="ko" href="/ko/study/pipette-thumb-press-how-tight-to-grasp/"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"><script>
+      // 깜빡임 방지: 렌더 전에 테마 결정 (저장값 > 시스템 설정)
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {}
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.BJamWqg3.css"><style>.tagpath[data-astro-cid-jjfiepte]{font-size:var(--step--1);color:var(--ink-3);flex-wrap:wrap;align-items:baseline;gap:0 .3em;line-height:1.6;text-decoration:none;display:inline-flex}.leaf[data-astro-cid-jjfiepte]{color:var(--ink-2);font-weight:500}.sep[data-astro-cid-jjfiepte]{opacity:.55}.tagpath[data-astro-cid-jjfiepte]:hover .leaf[data-astro-cid-jjfiepte]{color:var(--ink);text-underline-offset:.2em;text-decoration:underline}.row[data-astro-cid-gc2g3jd6]{border-top:1px solid var(--rule);grid-template-columns:8.5rem 1fr;gap:.25rem 1.5rem;padding-block:1.6rem;display:grid}.meta[data-astro-cid-gc2g3jd6]{font-size:var(--step--1);color:var(--ink-3);font-variant-numeric:tabular-nums;flex-direction:column;gap:.15rem;padding-top:.3rem;display:flex}.type[data-astro-cid-gc2g3jd6]{color:var(--type);align-items:center;gap:.45rem;font-weight:600;display:inline-flex}.type[data-astro-cid-gc2g3jd6]:before{content:"";background:var(--type);border-radius:2px;width:.5rem;height:.5rem}.pending[data-astro-cid-gc2g3jd6]{color:var(--ink-3);align-self:flex-start;font-size:.75rem}.draft[data-astro-cid-gc2g3jd6]{border:1px dashed var(--rule-strong);border-radius:4px;align-self:flex-start;margin-top:.3rem;padding:0 .4rem;font-size:.75rem}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-2);margin:0;font-weight:600;line-height:1.35}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]{background-image:linear-gradient(var(--type), var(--type));background-position:0 100%;background-repeat:no-repeat;background-size:0 2px;text-decoration:none;transition:background-size .2s}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:hover,.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:focus-visible{background-size:100% 2px}.summary[data-astro-cid-gc2g3jd6]{max-width:62ch;color:var(--ink-2);margin:.45rem 0 0}.tags[data-astro-cid-gc2g3jd6]{flex-wrap:wrap;gap:.1rem 1.1rem;margin:.6rem 0 0;padding:0;list-style:none;display:flex}@media (width<=640px){.row[data-astro-cid-gc2g3jd6]{grid-template-columns:1fr;padding-block:1.25rem}.meta[data-astro-cid-gc2g3jd6]{flex-flow:wrap;gap:.75rem;padding-top:0}.draft[data-astro-cid-gc2g3jd6]{margin-top:0}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-1)}}
+</style><link rel="stylesheet" href="/_astro/_slug_.y0bcMRw3.css"></head><body data-astro-cid-hkbrpulz><a class="skip" href="#main" data-astro-cid-hkbrpulz>Skip to content</a><header class="site-header wrap" data-astro-cid-nen7h5rs><a class="wordmark" href="/en/" translate="no" data-astro-cid-nen7h5rs>Tech Blog</a><nav class="nav" aria-label="Main" data-astro-cid-nen7h5rs><ul data-astro-cid-nen7h5rs><li data-type="paper" data-astro-cid-nen7h5rs><a href="/en/papers/" data-astro-cid-nen7h5rs>Papers</a></li><li data-type="study" data-astro-cid-nen7h5rs><a href="/en/study/" aria-current="page" data-astro-cid-nen7h5rs>Study</a></li><li data-type="dev" data-astro-cid-nen7h5rs><a href="/en/dev/" data-astro-cid-nen7h5rs>Dev</a></li><li data-type="clip" data-astro-cid-nen7h5rs><a href="/en/clips/" data-astro-cid-nen7h5rs>Clips</a></li><li data-astro-cid-nen7h5rs><a href="/en/graph/" data-astro-cid-nen7h5rs>Graph</a></li><li data-astro-cid-nen7h5rs><a href="/en/tags/" data-astro-cid-nen7h5rs>Tags</a></li></ul></nav><div class="tools" data-astro-cid-nen7h5rs><button class="icon-btn" type="button" data-search-open aria-label="Search" aria-keyshortcuts="/" data-astro-cid-nen7h5rs><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg></button><a class="lang" href="/ko/study/pipette-thumb-press-how-tight-to-grasp/" hreflang="ko" aria-label="Read in Korean" data-astro-cid-nen7h5rs>한국어</a><button class="icon-btn" type="button" data-theme-toggle data-label-light="Switch to light mode" data-label-dark="Switch to dark mode" aria-label="Switch to dark mode" data-astro-cid-nen7h5rs><svg class="sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg><svg class="moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" data-astro-cid-nen7h5rs></path></svg></button></div></header><script type="module">var e=document.querySelector(`[data-theme-toggle]`),t=document.documentElement,n=()=>{let n=t.dataset.theme===`dark`;document.querySelectorAll(`meta[name="theme-color"]`).forEach(e=>{e.setAttribute(`content`,n?`#0e131b`:`#f4f6f9`),e.removeAttribute(`media`)}),e.setAttribute(`aria-label`,(n?e.dataset.labelLight:e.dataset.labelDark)??``),e.setAttribute(`aria-pressed`,String(n))};n(),e.addEventListener(`click`,()=>{t.dataset.theme=t.dataset.theme===`dark`?`light`:`dark`;try{localStorage.setItem(`theme`,t.dataset.theme)}catch{}n()});</script><main id="main" data-astro-cid-hkbrpulz><article class="post wrap" data-type="study" data-pagefind-body data-astro-cid-krmc5xkp><header class="head" data-astro-cid-krmc5xkp><div class="meta" data-astro-cid-krmc5xkp><a class="type" href="/en/study/" data-pagefind-ignore data-astro-cid-krmc5xkp>Study</a><time datetime="2026-12-17" data-astro-cid-krmc5xkp>Dec 17, 2026</time></div><h1 data-astro-cid-krmc5xkp>How Tight Is Tight Enough? Rethinking the Grasp Criterion in a Pipette Thumb-Press RL Task</h1><p class="summary" data-astro-cid-krmc5xkp>In an RL task where fingers hold a pipette against the reaction of a thumb pressing its button, a &#39;moves less than 5 mm / 5 degrees&#39; criterion failed even the scripted motion that works on the real hand. Loosening it slightly erased most of the gap between script and policy, and the real bottleneck was incomplete presses. With figures: put task success in the verdict, slip and current/heat in quality, and fix twist with a separate regrasp skill.</p><ul class="tags" data-pagefind-ignore data-astro-cid-krmc5xkp><li data-astro-cid-krmc5xkp><a class="tagpath" href="/en/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Method</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Reinforcement Learning</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/en/tags/domain/robotics/dexterous-hand/" title="domain/robotics/dexterous-hand" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Field</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Dexterous Hand</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/en/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Field</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Manipulation</span></a></li></ul><div class="tags-editor" hidden data-dir="content/study/pipette-thumb-press-how-tight-to-grasp" data-pagefind-ignore data-astro-cid-krmc5xkp></div></header><div class="columns" data-astro-cid-krmc5xkp><div class="prose" data-astro-cid-krmc5xkp><p class="note" data-astro-cid-krmc5xkp>Machine-translated from the Korean original.</p><details class="toc-inline" data-pagefind-ignore data-astro-cid-krmc5xkp><summary data-astro-cid-krmc5xkp>Contents</summary><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#s0" data-astro-cid-krmc5xkp>00 Background</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s1" data-astro-cid-krmc5xkp>01 Starting point: &quot;a good grasp means the object doesn&#39;t move&quot;</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s2" data-astro-cid-krmc5xkp>02 The numbers looked wrong</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s3" data-astro-cid-krmc5xkp>03 Realization: a grasp criterion has a &quot;how much&quot;</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s4" data-astro-cid-krmc5xkp>04 Then where should the threshold come from?</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s5" data-astro-cid-krmc5xkp>05 But task success alone is not enough</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s6" data-astro-cid-krmc5xkp>06 The twist can be fixed later</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s7" data-astro-cid-krmc5xkp>07 Lessons and open questions</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-1" data-astro-cid-krmc5xkp>Open questions</a></li></ol></details><style>
+.rawhtml { --fg: var(--ink); --text: var(--ink); --muted: var(--ink-3); --line: var(--rule); --border: var(--rule) }
+.rawhtml :is(h2, h3) > span:first-child:not(:only-child) { margin-right: 0.5em }
+.rawhtml { --acc: #2f6bd8; --acc-soft: #e2ebfb; --warm: #c9701c; --warm-soft: #fbecd9; --green: #23875a; --green-soft: #dcf1e6; --red: #c24141; --red-soft: #f9e0e0; --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100 }
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) .rawhtml { --acc: #6d9cf0; --acc-soft: #1f2d48; --warm: #e7a15a; --warm-soft: #3a2b1a; --green: #5cc493; --green-soft: #183527; --red: #e57777; --red-soft: #3d1f22; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500 }
+}
+:root[data-theme="dark"] .rawhtml { --acc: #6d9cf0; --acc-soft: #1f2d48; --warm: #e7a15a; --warm-soft: #3a2b1a; --green: #5cc493; --green-soft: #183527; --red: #e57777; --red-soft: #3d1f22; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500 }
+.rawhtml h2 .num { font-family: var(--font-mono); font-size: .95rem; color: var(--acc); background: var(--acc-soft); border-radius: 6px; padding: 2px 8px }
+.rawhtml .lead { color: var(--muted); margin: 0 }
+.rawhtml .meta { color: var(--muted); font-size: .9rem; margin-top: 12px }
+.rawhtml nav.toc { margin: 32px 0 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px }
+.rawhtml nav.toc ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 16px }
+.rawhtml nav.toc a { text-decoration: none; color: var(--fg); font-size: .95rem }
+.rawhtml nav.toc a:hover { color: var(--acc) }
+.rawhtml nav.toc .n { font-family: var(--font-mono); color: var(--muted); margin-right: 8px; font-size: .85rem }
+.rawhtml figure { position: relative; margin: 24px 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px }
+.rawhtml figure svg { display: block; width: 100%; height: auto }
+.rawhtml figcaption { color: var(--muted); font-size: .88rem; margin-top: 12px }
+.rawhtml figcaption b { color: var(--fg) }
+.rawhtml td.num, .rawhtml th.num { text-align: right; font-family: var(--font-mono); font-size: .86rem }
+.rawhtml .table-wrap { overflow-x: auto }
+.rawhtml pre .c { color: var(--muted) }
+.rawhtml .callout { border-left: 4px solid var(--acc); background: var(--acc-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0 }
+.rawhtml .callout.warm { border-color: var(--warm); background: var(--warm-soft) }
+.rawhtml .callout.green { border-color: var(--green); background: var(--green-soft) }
+.rawhtml .robot { border: 1px dashed var(--line); border-radius: 10px; padding: 12px 16px; margin: 16px 0; background: var(--surface) }
+.rawhtml .robot > b:first-child { color: var(--green) }
+.rawhtml .formula { font-family: var(--font-mono); font-size: 1.02rem; text-align: center; padding: 16px 8px; margin: 16px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; white-space: nowrap; line-height: 1.9 }
+.rawhtml .formula .lbl { display: block; font-family: var(--font-sans); font-size: .82rem; color: var(--muted) }
+.rawhtml .hl-a { color: var(--acc); font-weight: 600 }
+.rawhtml .hl-w { color: var(--warm); font-weight: 600 }
+.rawhtml svg text { font-family: var(--font-sans); font-size: 13px; fill: var(--fg) }
+.rawhtml svg .mut { fill: var(--muted); font-size: 12px }
+.rawhtml svg .small { font-size: 11px }
+.rawhtml svg .bold { font-weight: 700 }
+.rawhtml svg .mono { font-family: var(--font-mono) }
+.rawhtml .s-box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5 }
+.rawhtml .s-acc { fill: var(--acc-soft); stroke: var(--acc); stroke-width: 1.5 }
+.rawhtml .s-warm { fill: var(--warm-soft); stroke: var(--warm); stroke-width: 1.5 }
+.rawhtml .s-green { fill: var(--green-soft); stroke: var(--green); stroke-width: 1.5 }
+.rawhtml .s-red { fill: var(--red-soft); stroke: var(--red); stroke-width: 1.5 }
+.rawhtml .s-frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 5 4 }
+.rawhtml .s-line { fill: none; stroke: var(--muted); stroke-width: 1.5 }
+.rawhtml .s-accline { fill: none; stroke: var(--acc); stroke-width: 2 }
+.rawhtml .s-warmline { fill: none; stroke: var(--warm); stroke-width: 2 }
+.rawhtml .s-ahead { fill: var(--muted) }
+.rawhtml .s-ahead-acc { fill: var(--acc) }
+.rawhtml .s-ahead-warm { fill: var(--warm) }
+.rawhtml .grid { stroke: var(--line); stroke-width: 1 }
+.rawhtml .axis { stroke: var(--muted); stroke-width: 1 }
+.rawhtml .control { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: .92rem }
+.rawhtml .control input[type="range"] { flex: 1; min-width: 140px; accent-color: var(--acc) }
+.rawhtml .control output { font-family: var(--font-mono); min-width: 3em }
+.rawhtml .control label { display: inline-flex; align-items: center; gap: 6px }
+.rawhtml .btn { font: inherit; font-size: .86rem; padding: 5px 12px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: var(--bg); color: var(--fg) }
+.rawhtml .btn:hover { border-color: var(--acc) }
+.rawhtml .btn.on { border-color: var(--acc); background: var(--acc-soft) }
+.rawhtml .readout { font-family: var(--font-mono); font-size: .82rem; color: var(--muted); margin-top: 8px; overflow-x: auto; white-space: nowrap }
+.rawhtml .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .86rem; margin: 0 0 8px }
+.rawhtml .legend span { display: inline-flex; align-items: center; gap: 6px }
+.rawhtml .legend i { width: 18px; height: 3px; border-radius: 2px; display: inline-block }
+.rawhtml .tip { position: absolute; pointer-events: none; display: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: .8rem; line-height: 1.5; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; z-index: 2 }
+.rawhtml .tip b { font-family: var(--font-mono); font-weight: 600 }
+.rawhtml .qa-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
+.rawhtml .qa-tools button { font: inherit; font-size: .88rem; padding: 6px 12px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg) }
+.rawhtml details.qa, .rawhtml details.quiz { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin: 12px 0; padding: 0 }
+.rawhtml details.qa summary, .rawhtml details.quiz summary { cursor: pointer; padding: 16px 20px; list-style: none; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: baseline }
+.rawhtml details.qa summary::-webkit-details-marker, .rawhtml details.quiz summary::-webkit-details-marker { display: none }
+.rawhtml details .qn { font-family: var(--font-mono); font-weight: 600; color: var(--warm); background: var(--warm-soft); border-radius: 6px; padding: 1px 8px; font-size: .9rem }
+.rawhtml details.quiz .qn { color: var(--acc); background: var(--acc-soft) }
+.rawhtml details .qt { font-weight: 500 }
+.rawhtml details .stage { display: block; color: var(--muted); font-size: .8rem; font-weight: 400 }
+.rawhtml details .ans { padding: 0 20px 16px 20px; border-top: 1px solid var(--line) }
+.rawhtml details .ans ul { padding-left: 20px }
+.rawhtml .hint { font-size: .85rem; color: var(--muted) }
+.rawhtml .checklist { list-style: none; padding: 0 }
+.rawhtml .checklist li { padding: 10px 14px 10px 40px; position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 8px 0 }
+.rawhtml .checklist li::before { content: "✓"; position: absolute; left: 14px; top: 10px; color: var(--green); font-weight: 700 }
+.rawhtml .checklist .ref { color: var(--muted); font-size: .85rem }
+.rawhtml .refs li { margin: 4px 0 }
+@media (max-width: 560px) {
+.rawhtml figure { padding: 12px }
+}
+</style>
+<div class="rawhtml">
+<svg aria-hidden="true" height="0" style="position:absolute" width="0">
+<defs>
+<marker id="ah" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead" d="M0,0 L10,5 L0,10 z"></path></marker>
+<marker id="ah-acc" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead-acc" d="M0,0 L10,5 L0,10 z"></path></marker>
+<marker id="ah-warm" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead-warm" d="M0,0 L10,5 L0,10 z"></path></marker>
+</defs>
+</svg>
+
+
+
+<section>
+<h2 id="s0"><span class="num">00</span>Background</h2>
+<p>The task: a robot hand holds a pipette and presses the tip-ejector button with its thumb to eject the tip.</p>
+<ul>
+<li>The thumb presses the button with a scripted motion, and an RL policy controls the other fingers. The policy is residual: it adds small corrections on top of the script.</li>
+<li>The problem is <b>reaction from the hand's own motion</b>. When the thumb presses, that force pushes the pipette within the hand.</li>
+<li>Training happens in simulation (Isaac Lab), and the policy is then deployed on the real hand.</li>
+</ul>
+<figure>
+<svg aria-label="The thumb presses the button and the reaction force pushes the pipette within the hand" role="img" viewBox="0 0 720 300">
+<rect class="s-acc" height="34" rx="6" width="44" x="300" y="20"></rect>
+<text class="small bold" text-anchor="middle" x="322" y="42">Button</text>
+<rect class="s-box" height="200" rx="10" width="32" x="306" y="56"></rect>
+<text class="mut" text-anchor="end" x="298" y="250">Pipette</text>
+<path class="s-line" d="M322 256 L322 290" stroke-dasharray="3 3"></path>
+<text class="mut small" x="352" y="292">Tip (to be ejected)</text>
+<rect class="s-acc" height="40" rx="8" width="130" x="130" y="4"></rect>
+<text class="bold" text-anchor="middle" x="195" y="22">Thumb</text>
+<text class="small" text-anchor="middle" x="195" y="38">scripted motion</text>
+<path class="s-accline" d="M262 26 C285 26, 296 30, 300 34" marker-end="url(#ah-acc)"></path>
+<text class="small" text-anchor="middle" x="196" y="66">pressing force F</text>
+<rect class="s-green" height="90" rx="10" width="200" x="400" y="110"></rect>
+<text class="bold" text-anchor="middle" x="500" y="136">Other fingers</text>
+<text class="small" text-anchor="middle" x="500" y="158">script + RL correction (residual)</text>
+<text class="small mut" text-anchor="middle" x="500" y="178">hold the pipette steady</text>
+<path class="s-line" d="M398 155 H344" marker-end="url(#ah)"></path>
+<path class="s-warmline" d="M282 110 V220" marker-end="url(#ah-warm)"></path>
+<text class="bold" style="fill:var(--warm)" text-anchor="end" x="272" y="150">Reaction</text>
+<text class="small" text-anchor="end" x="272" y="170">pipette slides in the hand</text>
+<text class="small" text-anchor="end" x="272" y="186">in the thumb's push direction</text>
+</svg>
+<figcaption><b>Figure 1.</b> Task setup. The thumb's pressing force acts back on the same pipette as a reaction. The other fingers must hold against it: the hand has to cope with a force it created itself.</figcaption>
+</figure>
+</section>
+<section>
+<h2 id="s1"><span class="num">01</span>Starting point: "a good grasp means the object doesn't move"</h2>
+<p>This was how I thought about grasping. When the hand exerts force itself (here, the thumb press), a good grasp keeps the held object <b>as still as possible</b>. So I set the success criterion as:</p>
+<ul>
+<li>the button is pressed at least 10 mm,</li>
+<li>while pressing, the pipette <b>moves less than 5 mm and 5°</b> from its pose when the press started, and</li>
+<li>the pipette is not dropped.</li>
+</ul>
+<p>The idea itself was not wrong. The numbers were.</p>
+</section>
+<section>
+<h2 id="s2"><span class="num">02</span>The numbers looked wrong</h2>
+<p>After training overnight, the policy's sim success rate went from 28.5% to 77.7%. To see what was blocking 99%, I broke down the failures.</p>
+<figure>
+<svg aria-label="Failure breakdown: pressed fully but slid 64%, did not press fully 32%, other 4%, drops 0" role="img" viewBox="0 0 720 170">
+<rect height="44" rx="4" style="fill:var(--s2)" width="433" x="20" y="40"></rect>
+<rect height="44" rx="4" style="fill:var(--s1)" width="216" x="455" y="40"></rect>
+<rect height="44" rx="4" style="fill:var(--line)" width="27" x="673" y="40"></rect>
+<text class="bold" x="20" y="28">64%</text>
+<text class="bold" x="455" y="28">32%</text>
+<text class="mut small" text-anchor="end" x="700" y="28">other</text>
+<rect height="4" rx="2" style="fill:var(--s2)" width="14" x="20" y="104"></rect>
+<text class="small" x="40" y="110">Button pressed fully, but the pipette slid past 5 mm / 5° (mostly position, in a consistent direction)</text>
+<rect height="4" rx="2" style="fill:var(--s1)" width="14" x="20" y="124"></rect>
+<text class="small" x="40" y="130">Did not press fully</text>
+<text class="small bold" x="20" y="156">Drops: 0</text>
+</svg>
+<figcaption><b>Figure 2.</b> Failure breakdown of the trained policy. Most failures did the task (pressed the button) but tripped the slip criterion. There were no drops at all.</figcaption>
+</figure>
+<p>Stranger still, <b>the scripted motion that works well on the real hand succeeds only 28.5% of the time under the sim criterion</b>. On the real hand the script presses the button and ejects the tip reliably.</p>
+<div class="callout warm">The criterion was not measuring the task. It was measuring the ideal grasp I had in my head.</div>
+</section>
+<section>
+<h2 id="s3"><span class="num">03</span>Realization: a grasp criterion has a "how much"</h2>
+<p>Put grasp criteria on a line:</p>
+<figure>
+<svg aria-label="Spectrum of grasp criteria: loose end is just don&#x27;t drop, middle is enough for the task, tight end is 0 mm 0 degrees. The original 5 mm 5 degree criterion sits near the tight end" role="img" viewBox="0 0 720 190">
+<path class="s-line" d="M40 90 H680" marker-end="url(#ah)" marker-start="url(#ah)"></path>
+<text class="mut small" x="40" y="70">loose</text>
+<text class="mut small" text-anchor="end" x="680" y="70">tight</text>
+<circle class="s-box" cx="90" cy="90" r="9"></circle>
+<text class="bold" text-anchor="middle" x="90" y="124">Just don't drop</text>
+<text class="small mut" text-anchor="middle" x="90" y="142">too naive: counts big</text>
+<text class="small mut" text-anchor="middle" x="90" y="158">rotations as success</text>
+<rect class="s-green" height="28" rx="14" width="200" x="250" y="76"></rect>
+<text class="bold" text-anchor="middle" x="350" y="95">Enough for the task</text>
+<text class="small" style="fill:var(--green)" text-anchor="middle" x="350" y="130">goal: the tip lands in the bin</text>
+<circle class="s-red" cx="590" cy="90" r="9"></circle>
+<text class="bold" style="fill:var(--red)" text-anchor="middle" x="590" y="40">5 mm, 5°</text>
+<text class="small" text-anchor="middle" x="590" y="56">original criterion</text>
+<path class="s-line" d="M590 60 V78"></path>
+<circle class="s-box" cx="660" cy="90" r="9"></circle>
+<text class="bold" text-anchor="middle" x="660" y="124">0 mm, 0°</text>
+<text class="small mut" text-anchor="middle" x="660" y="142">no change in</text>
+<text class="small mut" text-anchor="middle" x="660" y="158">any 6DoF</text>
+</svg>
+<figcaption><b>Figure 3.</b> A grasp criterion is not "holds / doesn't hold" but a point on a continuous axis. 5 mm / 5° was effectively near the tight end.</figcaption>
+</figure>
+<p>So what is the right criterion?</p>
+<div class="callout green"><b>The primary goal is doing the task. A tight grasp is a means (an intermediate step) toward it.</b></div>
+<p>For tip ejection, the task is "the tip lands where it should (the bin)." If the pipette twists a little in the hand but the tip lands in the bin, that is success. Putting the means into the success criterion counts task successes as failures in sim.</p>
+</section>
+<section>
+<h2 id="s4"><span class="num">04</span>Then where should the threshold come from?</h2>
+<p>My first idea: <b>run the scripted motion that works on the real hand in sim, and use how much the pipette slides there as the threshold.</b> Beat that and you're fine. Counterarguments came right away:</p>
+<ul>
+<li>The script's slip in sim (median 7 mm) <b>may come from sim physics (pad friction, softness).</b> On the real hand the script barely seems to slide by eye. Using the sim number would bake sim error into the criterion.</li>
+<li>The right source is a real-robot measurement, but there is currently no way to measure the pipette's in-hand 6DoF on the real hand. So I started a side project that measures it with AprilTags and a RealSense camera.</li>
+</ul>
+<p>Still, something can be tried in sim right now: "Without the 6DoF criterion, does the script at least press fully? What does the slip distribution look like?" The script pressed fully 95.7% of the time with zero drops. Without the criterion, even the script does the task almost every time. Recounting the same trajectories with only the threshold changed makes the gap clear:</p>
+<figure>
+<div class="legend"><span><i style="background:var(--s1)"></i>Script</span><span><i style="background:var(--s2)"></i>Trained policy</span></div>
+<svg aria-label="Loosening the slip threshold raises script success from 31% to 94% and policy success from 78% to 92%. From 8 mm / 8 degrees the gap almost disappears" role="img" viewBox="0 0 720 300">
+<line class="axis" x1="70" x2="600" y1="250" y2="250"></line>
+<line class="grid" x1="70" x2="600" y1="195" y2="195"></line>
+<line class="grid" x1="70" x2="600" y1="140" y2="140"></line>
+<line class="grid" x1="70" x2="600" y1="85" y2="85"></line>
+<line class="grid" x1="70" x2="600" y1="30" y2="30"></line>
+<text class="mut" text-anchor="end" x="60" y="254">0</text>
+<text class="mut" text-anchor="end" x="60" y="199">25</text>
+<text class="mut" text-anchor="end" x="60" y="144">50</text>
+<text class="mut" text-anchor="end" x="60" y="89">75</text>
+<text class="mut" text-anchor="end" x="60" y="34">100%</text>
+<text class="mut" text-anchor="middle" x="70" y="272">5 mm, 5°</text>
+<text class="mut" text-anchor="middle" x="202" y="272">8 mm, 8°</text>
+<text class="mut" text-anchor="middle" x="335" y="272">9 mm, 8°</text>
+<text class="mut" text-anchor="middle" x="467" y="272">10 mm, 10°</text>
+<text class="mut" text-anchor="middle" x="600" y="272">none</text>
+<text class="small mut" text-anchor="middle" x="335" y="294">slip threshold (looser to the right)</text>
+<polyline fill="none" points="70,181.8 202.5,87.2 335,67.4 467.5,49.8 600,43.2" stroke-width="2" style="stroke:var(--s1)"></polyline>
+<polyline fill="none" points="70,78.4 202.5,54.2 335,52 467.5,52 600,47.6" stroke-width="2" style="stroke:var(--s2)"></polyline>
+<g stroke-width="2" style="fill:var(--s1);stroke:var(--surface)">
+<circle cx="70" cy="181.8" r="5"></circle>
+<circle cx="202.5" cy="87.2" r="5"></circle>
+<circle cx="335" cy="67.4" r="5"></circle>
+<circle cx="467.5" cy="49.8" r="5"></circle>
+<circle cx="600" cy="43.2" r="5"></circle>
+</g>
+<g stroke-width="2" style="fill:var(--s2);stroke:var(--surface)">
+<circle cx="70" cy="78.4" r="5"></circle>
+<circle cx="202.5" cy="54.2" r="5"></circle>
+<circle cx="335" cy="52" r="5"></circle>
+<circle cx="467.5" cy="52" r="5"></circle>
+<circle cx="600" cy="47.6" r="5"></circle>
+</g>
+<text class="small" x="82" y="186">Script 31%</text>
+<text class="small" x="82" y="100">Policy 78%</text>
+<text class="small" x="612" y="40">Script 94%</text>
+<text class="small" x="612" y="58">Policy 92%</text>
+<path class="s-line" d="M215 120 C260 120, 320 110, 335 80" stroke-dasharray="4 3"></path>
+<text class="small" x="220" y="136">loosen a little and the gap nearly vanishes</text>
+</svg>
+<figcaption><b>Figure 4.</b> Success rates of the same trajectories recounted with only the slip threshold changed. Exact values are in the table below. The policy stalls near 90% not because of slip but because it <b>does not press fully</b>.</figcaption>
+</figure>
+<div class="table-wrap">
+<table>
+<tbody><tr><th>Slip threshold</th><th class="num">5 mm, 5°</th><th class="num">8 mm, 8°</th><th class="num">9 mm, 8°</th><th class="num">10 mm, 10°</th><th class="num">none</th></tr>
+<tr><td>Script</td><td class="num">31%</td><td class="num">74%</td><td class="num">83%</td><td class="num">91%</td><td class="num">94%</td></tr>
+<tr><td>Trained policy</td><td class="num">78%</td><td class="num">89%</td><td class="num">90%</td><td class="num">90%</td><td class="num">92%</td></tr>
+</tbody></table>
+</div>
+<div class="callout warm">A strict criterion hides the real bottleneck.</div>
+</section>
+<section>
+<h2 id="s5"><span class="num">05</span>But task success alone is not enough</h2>
+<p>Going the other way, "task success only," has its own problems:</p>
+<ul>
+<li>If the pipette ends up badly twisted, <b>the next steps (re-seating a tip, aligning for dispensing)</b> get harder.</li>
+<li>If the policy learns "it counts as success anyway, so grip loosely," the margin for disturbances disappears.</li>
+</ul>
+<p>So the conclusion is to separate the two:</p>
+<figure>
+<svg aria-label="Separating verdict and quality: the verdict enforces full press and no drop strictly and checks slip only loosely. Among passing episodes, quality measures less slip and less current and heat" role="img" viewBox="0 0 720 250">
+<rect class="s-frame" height="210" rx="12" width="400" x="20" y="20"></rect>
+<text class="bold" x="40" y="46">① Verdict (success / failure)</text>
+<text class="small mut" x="40" y="64">does the task get done?</text>
+<rect class="s-red" height="38" rx="8" width="360" x="40" y="80"></rect>
+<text class="bold" x="56" y="104">Full press (≥ 10 mm)</text>
+<text class="small" text-anchor="end" x="384" y="104">strict</text>
+<rect class="s-red" height="38" rx="8" width="360" x="40" y="126"></rect>
+<text class="bold" x="56" y="150">No drop</text>
+<text class="small" text-anchor="end" x="384" y="150">absolute</text>
+<rect class="s-box" height="38" rx="8" width="360" x="40" y="172"></rect>
+<text x="56" y="196">Slip</text>
+<text class="small" text-anchor="end" x="384" y="196">relaxed threshold only</text>
+<path class="s-accline" d="M422 125 H476" marker-end="url(#ah-acc)"></path>
+<text class="small" text-anchor="middle" x="449" y="116">pass</text>
+<rect class="s-acc" height="130" rx="12" width="220" x="480" y="60"></rect>
+<text class="bold" text-anchor="middle" x="590" y="88">② Quality (reward, metrics)</text>
+<text text-anchor="middle" x="590" y="120">how little it slips</text>
+<text text-anchor="middle" x="590" y="148">how little current and heat</text>
+<text class="small mut" text-anchor="middle" x="590" y="174">better scores higher</text>
+</svg>
+<figcaption><b>Figure 5.</b> The goal (task) goes into the verdict. The means (a tight grasp) and the cost (current, heat) go into quality. "Full press" and "no drop" are never relaxed.</figcaption>
+</figure>
+</section>
+<section>
+<h2 id="s6"><span class="num">06</span>The twist can be fixed later</h2>
+<p>Another picture formed here:</p>
+<ul>
+<li>The press policy grips only as hard as needed for 100% task success and uses as little current and heat as possible.</li>
+<li>As a result, the pipette twists slightly in the hand.</li>
+<li>Then a <b>regrasp RL policy straightens the twisted pipette within the hand</b>. That in-hand regrasp is where this whole project started.</li>
+<li>The regrasp policy needs to know the pipette's current in-hand pose, and the tag-based 6DoF measurement provides it.</li>
+</ul>
+<p>Instead of one policy trying to do everything tightly, <b>split the work into skills</b>, each loose but reliable.</p>
+<figure>
+<svg aria-label="Skill flow: grasp (script), press (RL), in-hand pose measurement, regrasp (RL) if needed, next step" role="img" viewBox="0 40 760 190">
+<rect class="s-box" height="64" rx="10" width="110" x="10" y="60"></rect>
+<text class="bold" text-anchor="middle" x="65" y="88">Grasp</text>
+<text class="small mut" text-anchor="middle" x="65" y="108">script</text>
+<rect class="s-acc" height="84" rx="10" width="150" x="150" y="50"></rect>
+<text class="bold" text-anchor="middle" x="225" y="76">Press (RL)</text>
+<text class="small" text-anchor="middle" x="225" y="96">task 100%</text>
+<text class="small" text-anchor="middle" x="225" y="112">minimal current</text>
+<text class="small mut" text-anchor="middle" x="225" y="128">small twist allowed</text>
+<rect class="s-green" height="64" rx="10" width="140" x="330" y="60"></rect>
+<text class="bold" text-anchor="middle" x="400" y="88">Measure pose</text>
+<text class="small" text-anchor="middle" x="400" y="108">tag 6DoF</text>
+<rect class="s-box" height="64" rx="10" width="130" x="620" y="60"></rect>
+<text class="bold" text-anchor="middle" x="685" y="96">Next step</text>
+<rect class="s-warm" height="56" rx="10" width="160" x="470" y="160"></rect>
+<text class="bold" text-anchor="middle" x="550" y="184">Regrasp (RL)</text>
+<text class="small" text-anchor="middle" x="550" y="204">undo the twist</text>
+<path class="s-line" d="M122 92 H146" marker-end="url(#ah)"></path>
+<path class="s-line" d="M302 92 H326" marker-end="url(#ah)"></path>
+<path class="s-line" d="M472 92 H616" marker-end="url(#ah)"></path>
+<text class="small" text-anchor="middle" x="545" y="82">small twist</text>
+<path class="s-warmline" d="M430 126 C430 170, 450 188, 466 188" marker-end="url(#ah-warm)" stroke-dasharray="6 4"></path>
+<text class="small" style="fill:var(--warm)" x="372" y="168">large twist</text>
+<path class="s-warmline" d="M632 188 C670 188, 685 160, 685 128" marker-end="url(#ah-warm)" stroke-dasharray="6 4"></path>
+</svg>
+<figcaption><b>Figure 6.</b> The skill split. Pressing is loose but reliable; if the twist is large, regrasp corrects it using the measured pose. Regrasp is where this project began.</figcaption>
+</figure>
+</section>
+<section>
+<h2 id="s7"><span class="num">07</span>Lessons and open questions</h2>
+<ol>
+<li><b>Every criterion has a "how much."</b> Turning "it must not move" into a number is effectively a design decision. Write down where that number came from.</li>
+<li><b>If the criterion fails a reference motion that works on the real robot, suspect the criterion first.</b> A script that works on the real hand scoring 28.5% in sim means the criterion is not measuring the task.</li>
+<li><b>Don't mix goals and means.</b> Task success is the goal; a tight grasp is a means. Means belong in rewards and metrics, not in the verdict.</li>
+<li><b>The threshold comes from what the next step can tolerate,</b> not from "as good as the script." In the end that number must come from real measurement (tag 6DoF).</li>
+<li><b>Split into skills instead of loading one policy with everything.</b> Press loosely but reliably, and let regrasp fix the twist.</li>
+<li><b>A policy finds the exact loophole in the criterion.</b> With only a slip penalty and no penalty for under-pressing, the policy learned to press less. Even with a relaxed criterion, <b>"full press" and "no drop" must stay strict.</b></li>
+</ol>
+<figure>
+<svg aria-label="With only a slip penalty, the rate of reaching 10 mm fell from 95.7% to 13%" role="img" viewBox="0 0 720 150">
+<text class="bold" x="20" y="24">Rate of pressing the button 10 mm</text>
+<text class="small" x="20" y="62">Scripted motion</text>
+<rect height="24" rx="4" style="fill:var(--s1)" width="459" x="220" y="46"></rect>
+<text class="small bold" x="686" y="63">95.7%</text>
+<text class="small" x="20" y="106">Policy with slip penalty only</text>
+<rect height="24" rx="4" style="fill:var(--s2)" width="62" x="220" y="90"></rect>
+<text class="small bold" x="290" y="107">13%</text>
+<line class="axis" x1="220" x2="220" y1="36" y2="124"></line>
+<text class="small mut" x="220" y="142">0%</text>
+<text class="small mut" text-anchor="end" x="700" y="142">100%</text>
+</svg>
+<figcaption><b>Figure 7.</b> A policy finds the loophole in the criterion. The easiest way not to slip was to press less. Without a constraint that forces a full press, it gives up on the task itself.</figcaption>
+</figure>
+<h3 id="sec-1">Open questions</h3>
+<ul>
+<li>How much does the pipette actually slide in the hand with the real script? If tags can measure it, both the sim criterion and the sim physics can be calibrated.</li>
+<li>Why did the residual policy use more current than the script? It may be reward balance, or sim may be slipperier than reality so the policy must grip harder. Unknown yet.</li>
+<li>Where is the balance between gripping less (minimal current) and slipping less?</li>
+</ul>
+</section>
+</div>
+<div class="notes-editor" hidden data-path="content/study/pipette-thumb-press-how-tight-to-grasp/index.ko.md" data-notes data-pagefind-ignore data-astro-cid-krmc5xkp><button type="button" class="ne-open" data-astro-cid-krmc5xkp>내 생각 쓰기</button><form class="ne-form" hidden data-astro-cid-krmc5xkp><textarea rows="8" aria-label="내 생각 (markdown)" placeholder="markdown 으로 쓰기" data-astro-cid-krmc5xkp></textarea><div class="ne-actions" data-astro-cid-krmc5xkp><button type="submit" data-astro-cid-krmc5xkp>저장</button><button type="button" class="ne-delete" data-astro-cid-krmc5xkp>지우기</button><button type="button" class="ne-cancel" data-astro-cid-krmc5xkp>취소</button><span class="ne-status" role="status" data-astro-cid-krmc5xkp></span></div></form></div><div class="post-admin" hidden data-dir="content/study/pipette-thumb-press-how-tight-to-grasp" data-lang="en" data-incoming="[]" data-relations="[{&quot;from&quot;:&quot;content/study/pipette-thumb-press-how-tight-to-grasp&quot;,&quot;target&quot;:&quot;robot-hand-pipette-rl-lessons&quot;,&quot;label&quot;:&quot;extends&quot;,&quot;title&quot;:&quot;Pressing a Pipette Button with a Robot Hand: RL Techniques and Lessons&quot;},{&quot;from&quot;:&quot;content/study/pipette-thumb-press-how-tight-to-grasp&quot;,&quot;target&quot;:&quot;robot-hand-skill-chaining-rl-problems&quot;,&quot;label&quot;:&quot;related&quot;,&quot;title&quot;:&quot;Problems and Solutions in Skill-Chaining RL for Robot Hands&quot;}]" data-pagefind-ignore data-astro-cid-krmc5xkp></div></div><nav class="toc" aria-labelledby="toc-h" data-pagefind-ignore data-astro-cid-krmc5xkp><h2 id="toc-h" data-astro-cid-krmc5xkp>Contents</h2><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#s0" data-astro-cid-krmc5xkp>00 Background</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s1" data-astro-cid-krmc5xkp>01 Starting point: &quot;a good grasp means the object doesn&#39;t move&quot;</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s2" data-astro-cid-krmc5xkp>02 The numbers looked wrong</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s3" data-astro-cid-krmc5xkp>03 Realization: a grasp criterion has a &quot;how much&quot;</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s4" data-astro-cid-krmc5xkp>04 Then where should the threshold come from?</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s5" data-astro-cid-krmc5xkp>05 But task success alone is not enough</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s6" data-astro-cid-krmc5xkp>06 The twist can be fixed later</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s7" data-astro-cid-krmc5xkp>07 Lessons and open questions</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-1" data-astro-cid-krmc5xkp>Open questions</a></li></ol></nav></div></article><aside class="after wrap" data-pagefind-ignore data-astro-cid-krmc5xkp><section aria-labelledby="links-h" data-astro-cid-krmc5xkp><h2 id="links-h" data-astro-cid-krmc5xkp>Linked posts</h2><ul class="links" data-astro-cid-krmc5xkp><li data-type="study" data-astro-cid-krmc5xkp><span class="rel" data-astro-cid-krmc5xkp>extends</span><a href="/en/study/robot-hand-pipette-rl-lessons/" data-astro-cid-krmc5xkp>Pressing a Pipette Button with a Robot Hand: RL Techniques and Lessons</a></li><li data-type="study" data-astro-cid-krmc5xkp><span class="rel" data-astro-cid-krmc5xkp>related</span><a href="/en/study/robot-hand-skill-chaining-rl-problems/" data-astro-cid-krmc5xkp>Problems and Solutions in Skill-Chaining RL for Robot Hands</a></li></ul></section><section aria-labelledby="related-h" data-astro-cid-krmc5xkp><h2 id="related-h" data-astro-cid-krmc5xkp>More on these tags</h2><article class="row" data-type="study" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>Study</span><time datetime="2026-12-17" data-astro-cid-gc2g3jd6>Dec 17, 2026</time></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/en/study/robot-hand-paper-map-grip-and-motor-heat/" data-astro-cid-gc2g3jd6>A Paper Map for Robot-Hand Research: Keeping the Grasp and Motor Heat and Torque</a></h3><p class="summary" data-astro-cid-gc2g3jd6>Thirty papers from this blog grouped by two axes of robot-hand research (keeping the grasp under the reactions of the hand&#39;s own motion, and cutting motor heat, current and torque without hurting the task), with one line each on what to take and what to watch. It opens with seven recurring lessons, such as heat scaling with τ² and holding torque being the problem, using Ṫ or steady-state temperature instead of temperature, changing J through posture, and the missing τ²-penalty baseline.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/dexterous-hand/" title="domain/robotics/dexterous-hand" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Dexterous Hand</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Manipulation</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Reinforcement Learning</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>Papers</span><time datetime="2026-12-17" data-astro-cid-gc2g3jd6>Dec 17, 2026</time><span class="pending" data-astro-cid-gc2g3jd6>AI-written, not reviewed</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/en/papers/intent-driven-shared-autonomy-enables-in-hand/" data-astro-cid-gc2g3jd6>Intent-Driven Shared Autonomy Enables In-Hand Manipulation in Dexterous Teleoperation</a></h3><p class="summary" data-astro-cid-gc2g3jd6>Teleoperation transfers intent instead of finger joints: glove gestures are read as one of 10 motion commands plus a speed, and an RL teacher distilled into a point-cloud student moves the fingers. On a real DG-5F hand it succeeds in 88/130 trials across 13 tasks versus 6/130 for kinematic retargeting. Human visual correction stands in for the object pose the student lacks, but the only baseline is kinematic retargeting and the teacher-student gap is unquantified.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/dexterous-hand/" title="domain/robotics/dexterous-hand" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Dexterous Hand</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/in-hand-manipulation/" title="domain/robotics/in-hand-manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>In-Hand Manipulation</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Reinforcement Learning</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/training/distillation/" title="method/training/distillation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Training</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Distillation</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Sim-to-Real</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>Papers</span><time datetime="2026-12-14" data-astro-cid-gc2g3jd6>Dec 14, 2026</time><span class="pending" data-astro-cid-gc2g3jd6>AI-written, not reviewed</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/en/papers/bounded-reflexes-below-the-policy-robust/" data-astro-cid-gc2g3jd6>Bounded Reflexes Below the Policy: Robust Grasping with Less Motor Heat</a></h3><p class="summary" data-astro-cid-gc2g3jd6>Instead of learning slip robustness inside the policy, a 1 kHz reflex layer below it lets per-finger slip reflexes request normal force, allocated so that no net wrench is left on the object. In LEAP-hand simulation it matches a stiff hold&#39;s failure rate at 2.5-2.9x less joint heat proxy, all of it from holding torque. The baseline is a reflex-free stiff hold, sensing is ideal simulator contact data, and the learned-policy result is close to an initialization effect.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/dexterous-hand/" title="domain/robotics/dexterous-hand" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Dexterous Hand</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Manipulation</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/tactile-sensing/" title="domain/robotics/tactile-sensing" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Tactile Sensing</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/control/" title="method/control" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Control</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>Papers</span><time datetime="2026-12-10" data-astro-cid-gc2g3jd6>Dec 10, 2026</time><span class="pending" data-astro-cid-gc2g3jd6>AI-written, not reviewed</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/en/papers/calibration-free-per-finger-force-feedback-slip/" data-astro-cid-gc2g3jd6>Calibration-free per-finger force-feedback slip control for grasping by anthropomorphic hand with tri-axial tactile sensors</a></h3><p class="summary" data-astro-cid-gc2g3jd6>A rule-based controller for a five-fingered anthropomorphic hand: when the baseline-subtracted tangential force from a fingertip tri-axial sensor jumps between samples, only that finger flexes further. The same loop opens a finger slightly when motor current crosses a threshold. It reacts within 0.02–0.30 s on three objects, but reports no trial counts or success rates and claims per-finger efficiency without a comparison.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Manipulation</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/dexterous-hand/" title="domain/robotics/dexterous-hand" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Dexterous Hand</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/domain/robotics/tactile-sensing/" title="domain/robotics/tactile-sensing" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>Robotics</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>Tactile Sensing</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/en/tags/method/control/" title="method/control" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>Control</span></a></li></ul></div></article></section></aside></main><footer class="wrap" data-astro-cid-hkbrpulz><p class="site-footer" data-astro-cid-hkbrpulz>Tech Blog</p></footer><dialog class="search" aria-label="Search posts" data-unavailable="The search index is built with the site. Run npm run build, then npm run preview." data-astro-cid-ac66eqjo><div class="search-head" data-astro-cid-ac66eqjo><h2 data-astro-cid-ac66eqjo>Search posts</h2><button type="button" class="close" data-search-close data-astro-cid-ac66eqjo>Close</button></div><div id="pagefind" class="search-body" data-astro-cid-ac66eqjo></div></dialog><script type="module">var e=document.querySelector(`dialog.search`),t=e.querySelector(`#pagefind`),n=!1;async function r(){if(!n){n=!0;try{let e=document.createElement(`link`);e.rel=`stylesheet`,e.href=`/pagefind/pagefind-ui.css`,document.head.append(e),await new Promise((e,t)=>{let n=document.createElement(`script`);n.src=`/pagefind/pagefind-ui.js`,n.onload=()=>e(),n.onerror=()=>t(Error(`pagefind missing`)),document.head.append(n)}),new PagefindUI({element:t,showSubResults:!0,showImages:!1,autofocus:!0})}catch{t.textContent=e.dataset.unavailable??``}}}function i(){e.showModal(),r(),t.querySelector(`input`)?.focus()}document.querySelectorAll(`[data-search-open]`).forEach(e=>e.addEventListener(`click`,i)),e.querySelector(`[data-search-close]`).addEventListener(`click`,()=>e.close()),e.addEventListener(`click`,t=>{t.target===e&&e.close()}),document.addEventListener(`keydown`,t=>{let n=t.target.tagName;e.open||n===`INPUT`||n===`TEXTAREA`||(t.key===`/`||(t.metaKey||t.ctrlKey)&&t.key.toLowerCase()===`k`)&&(t.preventDefault(),i())});</script></body></html><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_0_lang.C9cTWiA5.js"></script><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_1_lang.BhCYdHk-.js"></script>

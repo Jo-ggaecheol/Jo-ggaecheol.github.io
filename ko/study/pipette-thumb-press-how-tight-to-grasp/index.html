@@ -1,0 +1,370 @@
+<!DOCTYPE html><html lang="ko" data-astro-cid-hkbrpulz><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>얼마나 꽉 쥐어야 하나: 피펫 엄지 누르기 RL에서 파지 기준을 다시 생각하다 | Tech Blog</title><meta name="description" content="엄지로 피펫 버튼을 누를 때 반력에 밀리는 피펫을 RL로 쥐는 과제에서, '5 mm·5° 이상 안 움직임' 판정이 실기에서 잘 되는 규칙 모션까지 떨어뜨린다는 것을 발견했다. 기준을 조금만 풀어도 규칙과 정책의 차이가 거의 사라지고 진짜 병목은 끝까지 못 누르기였다. task 성공은 판정에, 덜 밀리기와 전류·열은 품질에 두고, 뒤틀림은 재파지 skill로 고친다는 생각을 그림과 함께 정리한다."><meta property="og:title" content="얼마나 꽉 쥐어야 하나: 피펫 엄지 누르기 RL에서 파지 기준을 다시 생각하다"><meta property="og:description" content="엄지로 피펫 버튼을 누를 때 반력에 밀리는 피펫을 RL로 쥐는 과제에서, '5 mm·5° 이상 안 움직임' 판정이 실기에서 잘 되는 규칙 모션까지 떨어뜨린다는 것을 발견했다. 기준을 조금만 풀어도 규칙과 정책의 차이가 거의 사라지고 진짜 병목은 끝까지 못 누르기였다. task 성공은 판정에, 덜 밀리기와 전류·열은 품질에 두고, 뒤틀림은 재파지 skill로 고친다는 생각을 그림과 함께 정리한다."><meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e131b" media="(prefers-color-scheme: dark)"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" hreflang="en" href="/en/study/pipette-thumb-press-how-tight-to-grasp/"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"><script>
+      // 깜빡임 방지: 렌더 전에 테마 결정 (저장값 > 시스템 설정)
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {}
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.BJamWqg3.css"><style>.tagpath[data-astro-cid-jjfiepte]{font-size:var(--step--1);color:var(--ink-3);flex-wrap:wrap;align-items:baseline;gap:0 .3em;line-height:1.6;text-decoration:none;display:inline-flex}.leaf[data-astro-cid-jjfiepte]{color:var(--ink-2);font-weight:500}.sep[data-astro-cid-jjfiepte]{opacity:.55}.tagpath[data-astro-cid-jjfiepte]:hover .leaf[data-astro-cid-jjfiepte]{color:var(--ink);text-underline-offset:.2em;text-decoration:underline}.row[data-astro-cid-gc2g3jd6]{border-top:1px solid var(--rule);grid-template-columns:8.5rem 1fr;gap:.25rem 1.5rem;padding-block:1.6rem;display:grid}.meta[data-astro-cid-gc2g3jd6]{font-size:var(--step--1);color:var(--ink-3);font-variant-numeric:tabular-nums;flex-direction:column;gap:.15rem;padding-top:.3rem;display:flex}.type[data-astro-cid-gc2g3jd6]{color:var(--type);align-items:center;gap:.45rem;font-weight:600;display:inline-flex}.type[data-astro-cid-gc2g3jd6]:before{content:"";background:var(--type);border-radius:2px;width:.5rem;height:.5rem}.pending[data-astro-cid-gc2g3jd6]{color:var(--ink-3);align-self:flex-start;font-size:.75rem}.draft[data-astro-cid-gc2g3jd6]{border:1px dashed var(--rule-strong);border-radius:4px;align-self:flex-start;margin-top:.3rem;padding:0 .4rem;font-size:.75rem}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-2);margin:0;font-weight:600;line-height:1.35}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]{background-image:linear-gradient(var(--type), var(--type));background-position:0 100%;background-repeat:no-repeat;background-size:0 2px;text-decoration:none;transition:background-size .2s}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:hover,.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:focus-visible{background-size:100% 2px}.summary[data-astro-cid-gc2g3jd6]{max-width:62ch;color:var(--ink-2);margin:.45rem 0 0}.tags[data-astro-cid-gc2g3jd6]{flex-wrap:wrap;gap:.1rem 1.1rem;margin:.6rem 0 0;padding:0;list-style:none;display:flex}@media (width<=640px){.row[data-astro-cid-gc2g3jd6]{grid-template-columns:1fr;padding-block:1.25rem}.meta[data-astro-cid-gc2g3jd6]{flex-flow:wrap;gap:.75rem;padding-top:0}.draft[data-astro-cid-gc2g3jd6]{margin-top:0}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-1)}}
+</style><link rel="stylesheet" href="/_astro/_slug_.y0bcMRw3.css"></head><body data-astro-cid-hkbrpulz><a class="skip" href="#main" data-astro-cid-hkbrpulz>본문 바로가기</a><header class="site-header wrap" data-astro-cid-nen7h5rs><a class="wordmark" href="/ko/" translate="no" data-astro-cid-nen7h5rs>Tech Blog</a><nav class="nav" aria-label="주 메뉴" data-astro-cid-nen7h5rs><ul data-astro-cid-nen7h5rs><li data-type="paper" data-astro-cid-nen7h5rs><a href="/ko/papers/" data-astro-cid-nen7h5rs>논문</a></li><li data-type="study" data-astro-cid-nen7h5rs><a href="/ko/study/" aria-current="page" data-astro-cid-nen7h5rs>공부</a></li><li data-type="dev" data-astro-cid-nen7h5rs><a href="/ko/dev/" data-astro-cid-nen7h5rs>개발</a></li><li data-type="clip" data-astro-cid-nen7h5rs><a href="/ko/clips/" data-astro-cid-nen7h5rs>클립</a></li><li data-astro-cid-nen7h5rs><a href="/ko/graph/" data-astro-cid-nen7h5rs>그래프</a></li><li data-astro-cid-nen7h5rs><a href="/ko/tags/" data-astro-cid-nen7h5rs>태그</a></li></ul></nav><div class="tools" data-astro-cid-nen7h5rs><button class="icon-btn" type="button" data-search-open aria-label="검색" aria-keyshortcuts="/" data-astro-cid-nen7h5rs><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg></button><a class="lang" href="/en/study/pipette-thumb-press-how-tight-to-grasp/" hreflang="en" aria-label="영어로 보기" data-astro-cid-nen7h5rs>English</a><button class="icon-btn" type="button" data-theme-toggle data-label-light="라이트 모드로 전환" data-label-dark="다크 모드로 전환" aria-label="다크 모드로 전환" data-astro-cid-nen7h5rs><svg class="sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg><svg class="moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" data-astro-cid-nen7h5rs></path></svg></button></div></header><script type="module">var e=document.querySelector(`[data-theme-toggle]`),t=document.documentElement,n=()=>{let n=t.dataset.theme===`dark`;document.querySelectorAll(`meta[name="theme-color"]`).forEach(e=>{e.setAttribute(`content`,n?`#0e131b`:`#f4f6f9`),e.removeAttribute(`media`)}),e.setAttribute(`aria-label`,(n?e.dataset.labelLight:e.dataset.labelDark)??``),e.setAttribute(`aria-pressed`,String(n))};n(),e.addEventListener(`click`,()=>{t.dataset.theme=t.dataset.theme===`dark`?`light`:`dark`;try{localStorage.setItem(`theme`,t.dataset.theme)}catch{}n()});</script><main id="main" data-astro-cid-hkbrpulz><article class="post wrap" data-type="study" data-pagefind-body data-astro-cid-krmc5xkp><header class="head" data-astro-cid-krmc5xkp><div class="meta" data-astro-cid-krmc5xkp><a class="type" href="/ko/study/" data-pagefind-ignore data-astro-cid-krmc5xkp>공부</a><time datetime="2026-12-17" data-astro-cid-krmc5xkp>2026년 12월 17일</time></div><h1 data-astro-cid-krmc5xkp>얼마나 꽉 쥐어야 하나: 피펫 엄지 누르기 RL에서 파지 기준을 다시 생각하다</h1><p class="summary" data-astro-cid-krmc5xkp>엄지로 피펫 버튼을 누를 때 반력에 밀리는 피펫을 RL로 쥐는 과제에서, &#39;5 mm·5° 이상 안 움직임&#39; 판정이 실기에서 잘 되는 규칙 모션까지 떨어뜨린다는 것을 발견했다. 기준을 조금만 풀어도 규칙과 정책의 차이가 거의 사라지고 진짜 병목은 끝까지 못 누르기였다. task 성공은 판정에, 덜 밀리기와 전류·열은 품질에 두고, 뒤틀림은 재파지 skill로 고친다는 생각을 그림과 함께 정리한다.</p><ul class="tags" data-pagefind-ignore data-astro-cid-krmc5xkp><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>방법론</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/domain/robotics/dexterous-hand/" title="domain/robotics/dexterous-hand" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>분야</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 손</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>분야</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li></ul><div class="tags-editor" hidden data-dir="content/study/pipette-thumb-press-how-tight-to-grasp" data-pagefind-ignore data-astro-cid-krmc5xkp></div></header><div class="columns" data-astro-cid-krmc5xkp><div class="prose" data-astro-cid-krmc5xkp><details class="toc-inline" data-pagefind-ignore data-astro-cid-krmc5xkp><summary data-astro-cid-krmc5xkp>목차</summary><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#s0" data-astro-cid-krmc5xkp>00 배경</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s1" data-astro-cid-krmc5xkp>01 출발점: &quot;파지는 오브젝트가 안 움직여야 한다&quot;</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s2" data-astro-cid-krmc5xkp>02 숫자를 보니 이상했다</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s3" data-astro-cid-krmc5xkp>03 깨달음: 파지 기준에는 &quot;얼마나&quot;가 있다</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s4" data-astro-cid-krmc5xkp>04 그럼 기준을 어디서 가져오나</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s5" data-astro-cid-krmc5xkp>05 그렇다고 task만 보면 안 된다</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s6" data-astro-cid-krmc5xkp>06 뒤틀린 건 나중에 고치면 된다</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s7" data-astro-cid-krmc5xkp>07 배운 점과 남은 질문</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-1" data-astro-cid-krmc5xkp>남은 질문</a></li></ol></details><style>
+.rawhtml { --fg: var(--ink); --text: var(--ink); --muted: var(--ink-3); --line: var(--rule); --border: var(--rule) }
+.rawhtml :is(h2, h3) > span:first-child:not(:only-child) { margin-right: 0.5em }
+.rawhtml { --acc: #2f6bd8; --acc-soft: #e2ebfb; --warm: #c9701c; --warm-soft: #fbecd9; --green: #23875a; --green-soft: #dcf1e6; --red: #c24141; --red-soft: #f9e0e0; --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100 }
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) .rawhtml { --acc: #6d9cf0; --acc-soft: #1f2d48; --warm: #e7a15a; --warm-soft: #3a2b1a; --green: #5cc493; --green-soft: #183527; --red: #e57777; --red-soft: #3d1f22; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500 }
+}
+:root[data-theme="dark"] .rawhtml { --acc: #6d9cf0; --acc-soft: #1f2d48; --warm: #e7a15a; --warm-soft: #3a2b1a; --green: #5cc493; --green-soft: #183527; --red: #e57777; --red-soft: #3d1f22; --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500 }
+.rawhtml h2 .num { font-family: var(--font-mono); font-size: .95rem; color: var(--acc); background: var(--acc-soft); border-radius: 6px; padding: 2px 8px }
+.rawhtml .lead { color: var(--muted); margin: 0 }
+.rawhtml .meta { color: var(--muted); font-size: .9rem; margin-top: 12px }
+.rawhtml nav.toc { margin: 32px 0 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px }
+.rawhtml nav.toc ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 16px }
+.rawhtml nav.toc a { text-decoration: none; color: var(--fg); font-size: .95rem }
+.rawhtml nav.toc a:hover { color: var(--acc) }
+.rawhtml nav.toc .n { font-family: var(--font-mono); color: var(--muted); margin-right: 8px; font-size: .85rem }
+.rawhtml figure { position: relative; margin: 24px 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px }
+.rawhtml figure svg { display: block; width: 100%; height: auto }
+.rawhtml figcaption { color: var(--muted); font-size: .88rem; margin-top: 12px }
+.rawhtml figcaption b { color: var(--fg) }
+.rawhtml td.num, .rawhtml th.num { text-align: right; font-family: var(--font-mono); font-size: .86rem }
+.rawhtml .table-wrap { overflow-x: auto }
+.rawhtml pre .c { color: var(--muted) }
+.rawhtml .callout { border-left: 4px solid var(--acc); background: var(--acc-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 16px 0 }
+.rawhtml .callout.warm { border-color: var(--warm); background: var(--warm-soft) }
+.rawhtml .callout.green { border-color: var(--green); background: var(--green-soft) }
+.rawhtml .robot { border: 1px dashed var(--line); border-radius: 10px; padding: 12px 16px; margin: 16px 0; background: var(--surface) }
+.rawhtml .robot > b:first-child { color: var(--green) }
+.rawhtml .formula { font-family: var(--font-mono); font-size: 1.02rem; text-align: center; padding: 16px 8px; margin: 16px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; white-space: nowrap; line-height: 1.9 }
+.rawhtml .formula .lbl { display: block; font-family: var(--font-sans); font-size: .82rem; color: var(--muted) }
+.rawhtml .hl-a { color: var(--acc); font-weight: 600 }
+.rawhtml .hl-w { color: var(--warm); font-weight: 600 }
+.rawhtml svg text { font-family: var(--font-sans); font-size: 13px; fill: var(--fg) }
+.rawhtml svg .mut { fill: var(--muted); font-size: 12px }
+.rawhtml svg .small { font-size: 11px }
+.rawhtml svg .bold { font-weight: 700 }
+.rawhtml svg .mono { font-family: var(--font-mono) }
+.rawhtml .s-box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5 }
+.rawhtml .s-acc { fill: var(--acc-soft); stroke: var(--acc); stroke-width: 1.5 }
+.rawhtml .s-warm { fill: var(--warm-soft); stroke: var(--warm); stroke-width: 1.5 }
+.rawhtml .s-green { fill: var(--green-soft); stroke: var(--green); stroke-width: 1.5 }
+.rawhtml .s-red { fill: var(--red-soft); stroke: var(--red); stroke-width: 1.5 }
+.rawhtml .s-frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 5 4 }
+.rawhtml .s-line { fill: none; stroke: var(--muted); stroke-width: 1.5 }
+.rawhtml .s-accline { fill: none; stroke: var(--acc); stroke-width: 2 }
+.rawhtml .s-warmline { fill: none; stroke: var(--warm); stroke-width: 2 }
+.rawhtml .s-ahead { fill: var(--muted) }
+.rawhtml .s-ahead-acc { fill: var(--acc) }
+.rawhtml .s-ahead-warm { fill: var(--warm) }
+.rawhtml .grid { stroke: var(--line); stroke-width: 1 }
+.rawhtml .axis { stroke: var(--muted); stroke-width: 1 }
+.rawhtml .control { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: .92rem }
+.rawhtml .control input[type="range"] { flex: 1; min-width: 140px; accent-color: var(--acc) }
+.rawhtml .control output { font-family: var(--font-mono); min-width: 3em }
+.rawhtml .control label { display: inline-flex; align-items: center; gap: 6px }
+.rawhtml .btn { font: inherit; font-size: .86rem; padding: 5px 12px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: var(--bg); color: var(--fg) }
+.rawhtml .btn:hover { border-color: var(--acc) }
+.rawhtml .btn.on { border-color: var(--acc); background: var(--acc-soft) }
+.rawhtml .readout { font-family: var(--font-mono); font-size: .82rem; color: var(--muted); margin-top: 8px; overflow-x: auto; white-space: nowrap }
+.rawhtml .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .86rem; margin: 0 0 8px }
+.rawhtml .legend span { display: inline-flex; align-items: center; gap: 6px }
+.rawhtml .legend i { width: 18px; height: 3px; border-radius: 2px; display: inline-block }
+.rawhtml .tip { position: absolute; pointer-events: none; display: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: .8rem; line-height: 1.5; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; z-index: 2 }
+.rawhtml .tip b { font-family: var(--font-mono); font-weight: 600 }
+.rawhtml .qa-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
+.rawhtml .qa-tools button { font: inherit; font-size: .88rem; padding: 6px 12px; border-radius: 8px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg) }
+.rawhtml details.qa, .rawhtml details.quiz { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin: 12px 0; padding: 0 }
+.rawhtml details.qa summary, .rawhtml details.quiz summary { cursor: pointer; padding: 16px 20px; list-style: none; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: baseline }
+.rawhtml details.qa summary::-webkit-details-marker, .rawhtml details.quiz summary::-webkit-details-marker { display: none }
+.rawhtml details .qn { font-family: var(--font-mono); font-weight: 600; color: var(--warm); background: var(--warm-soft); border-radius: 6px; padding: 1px 8px; font-size: .9rem }
+.rawhtml details.quiz .qn { color: var(--acc); background: var(--acc-soft) }
+.rawhtml details .qt { font-weight: 500 }
+.rawhtml details .stage { display: block; color: var(--muted); font-size: .8rem; font-weight: 400 }
+.rawhtml details .ans { padding: 0 20px 16px 20px; border-top: 1px solid var(--line) }
+.rawhtml details .ans ul { padding-left: 20px }
+.rawhtml .hint { font-size: .85rem; color: var(--muted) }
+.rawhtml .checklist { list-style: none; padding: 0 }
+.rawhtml .checklist li { padding: 10px 14px 10px 40px; position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 8px 0 }
+.rawhtml .checklist li::before { content: "✓"; position: absolute; left: 14px; top: 10px; color: var(--green); font-weight: 700 }
+.rawhtml .checklist .ref { color: var(--muted); font-size: .85rem }
+.rawhtml .refs li { margin: 4px 0 }
+@media (max-width: 560px) {
+.rawhtml figure { padding: 12px }
+}
+</style>
+<div class="rawhtml">
+<svg aria-hidden="true" height="0" style="position:absolute" width="0">
+<defs>
+<marker id="ah" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead" d="M0,0 L10,5 L0,10 z"></path></marker>
+<marker id="ah-acc" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead-acc" d="M0,0 L10,5 L0,10 z"></path></marker>
+<marker id="ah-warm" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10"><path class="s-ahead-warm" d="M0,0 L10,5 L0,10 z"></path></marker>
+</defs>
+</svg>
+
+
+
+<section>
+<h2 id="s0"><span class="num">00</span>배경</h2>
+<p>로봇 손이 피펫을 쥐고, 엄지로 팁 이젝터 버튼을 눌러 팁을 빼는 과제다.</p>
+<ul>
+<li>엄지는 규칙 모션으로 버튼을 누른다. 나머지 손가락은 RL 정책이 쥔다. 정책은 규칙 위에 작은 보정을 더하는 residual 방식이다.</li>
+<li>문제는 <b>자기 동작 반력</b>이다. 엄지가 버튼을 누르면 그 힘이 그대로 피펫을 손 안에서 밀어낸다.</li>
+<li>시뮬레이션(Isaac Lab)에서 학습하고 실기에 올린다.</li>
+</ul>
+<figure>
+<svg aria-label="엄지가 버튼을 누르면 반력이 피펫을 손 안에서 밀어내는 구조" role="img" viewBox="0 0 720 300">
+<rect class="s-acc" height="34" rx="6" width="44" x="300" y="20"></rect>
+<text class="small bold" text-anchor="middle" x="322" y="42">버튼</text>
+<rect class="s-box" height="200" rx="10" width="32" x="306" y="56"></rect>
+<text class="mut" text-anchor="end" x="298" y="250">피펫</text>
+<path class="s-line" d="M322 256 L322 290" stroke-dasharray="3 3"></path>
+<text class="mut small" x="352" y="292">팁 (빼야 하는 것)</text>
+<rect class="s-acc" height="40" rx="8" width="130" x="130" y="4"></rect>
+<text class="bold" text-anchor="middle" x="195" y="22">엄지</text>
+<text class="small" text-anchor="middle" x="195" y="38">규칙 모션</text>
+<path class="s-accline" d="M262 26 C285 26, 296 30, 300 34" marker-end="url(#ah-acc)"></path>
+<text class="small" text-anchor="middle" x="196" y="66">누르는 힘 F</text>
+<rect class="s-green" height="90" rx="10" width="200" x="400" y="110"></rect>
+<text class="bold" text-anchor="middle" x="500" y="136">나머지 손가락</text>
+<text class="small" text-anchor="middle" x="500" y="158">규칙 + RL 보정 (residual)</text>
+<text class="small mut" text-anchor="middle" x="500" y="178">피펫을 쥐고 버틴다</text>
+<path class="s-line" d="M398 155 H344" marker-end="url(#ah)"></path>
+<path class="s-warmline" d="M282 110 V220" marker-end="url(#ah-warm)"></path>
+<text class="bold" style="fill:var(--warm)" text-anchor="end" x="272" y="150">반력</text>
+<text class="small" text-anchor="end" x="272" y="170">피펫이 손 안에서</text>
+<text class="small" text-anchor="end" x="272" y="186">엄지가 미는 쪽으로 밀림</text>
+</svg>
+<figcaption><b>그림 1.</b> 과제 구조. 엄지가 버튼을 누르는 힘이 같은 피펫에 반력으로 걸린다. 나머지 손가락은 이 반력을 버티며 쥐어야 한다. 손이 스스로 만든 힘에 스스로 대응해야 하는 문제다.</figcaption>
+</figure>
+</section>
+<section>
+<h2 id="s1"><span class="num">01</span>출발점: "파지는 오브젝트가 안 움직여야 한다"</h2>
+<p>나는 파지를 이렇게 생각했다. 손이 스스로 힘을 쓸 때(여기서는 엄지 누르기), 쥐고 있는 물체는 <b>최대한 안 움직여야</b> 좋은 파지다. 그래서 성공 판정을 이렇게 잡았다.</p>
+<ul>
+<li>버튼을 10 mm 이상 누름</li>
+<li>누르는 동안 손 안 피펫이 누르기 시작 순간 대비 <b>5 mm, 5° 이상 움직이지 않음</b></li>
+<li>안 떨어뜨림</li>
+</ul>
+<p>생각 자체는 틀리지 않았다. 문제는 숫자였다.</p>
+</section>
+<section>
+<h2 id="s2"><span class="num">02</span>숫자를 보니 이상했다</h2>
+<p>밤새 학습한 정책은 sim 성공률이 28.5 %에서 77.7 %로 올랐다. 그런데 99 %를 막는 것이 무엇인지 실패를 뜯어 보니 이랬다.</p>
+<figure>
+<svg aria-label="실패 구성: 끝까지 눌렀지만 밀림 64%, 끝까지 못 누름 32%, 기타 4%, 떨어뜨림 0" role="img" viewBox="0 0 720 170">
+<rect height="44" rx="4" style="fill:var(--s2)" width="433" x="20" y="40"></rect>
+<rect height="44" rx="4" style="fill:var(--s1)" width="216" x="455" y="40"></rect>
+<rect height="44" rx="4" style="fill:var(--line)" width="27" x="673" y="40"></rect>
+<text class="bold" x="20" y="28">64 %</text>
+<text class="bold" x="455" y="28">32 %</text>
+<text class="mut small" text-anchor="end" x="700" y="28">기타</text>
+<rect height="4" rx="2" style="fill:var(--s2)" width="14" x="20" y="104"></rect>
+<text class="small" x="40" y="110">버튼은 끝까지 눌렀는데 피펫이 5 mm·5° 넘게 밀림 (대부분 위치, 방향도 일정)</text>
+<rect height="4" rx="2" style="fill:var(--s1)" width="14" x="20" y="124"></rect>
+<text class="small" x="40" y="130">끝까지 못 누름</text>
+<text class="small bold" x="20" y="156">떨어뜨린 것: 0 개</text>
+</svg>
+<figcaption><b>그림 2.</b> 학습한 정책의 실패 구성. 실패의 대부분은 task(버튼 누르기)를 해내고도 밀림 기준에 걸린 경우다. 떨어뜨린 경우는 한 번도 없었다.</figcaption>
+</figure>
+<p>더 이상한 것은 <b>실기에서 잘 되는 규칙 모션이 sim 판정으로는 28.5 %밖에 성공하지 못한다</b>는 점이었다. 실기에서는 규칙이 버튼을 잘 누르고 팁도 잘 빠진다.</p>
+<div class="callout warm">판정이 task를 재는 게 아니라, 내가 머릿속에 그린 이상적인 파지를 재고 있었다.</div>
+</section>
+<section>
+<h2 id="s3"><span class="num">03</span>깨달음: 파지 기준에는 "얼마나"가 있다</h2>
+<p>파지 기준을 일직선 위에 놓으면 이렇다.</p>
+<figure>
+<svg aria-label="파지 기준의 스펙트럼: 느슨한 쪽은 안 떨어뜨리기만, 가운데는 task가 되는 만큼, 타이트한 쪽은 0 mm 0도. 처음 판정 5 mm 5도는 타이트한 끝 근처" role="img" viewBox="0 0 720 190">
+<path class="s-line" d="M40 90 H680" marker-end="url(#ah)" marker-start="url(#ah)"></path>
+<text class="mut small" x="40" y="70">느슨</text>
+<text class="mut small" text-anchor="end" x="680" y="70">타이트</text>
+<circle class="s-box" cx="90" cy="90" r="9"></circle>
+<text class="bold" text-anchor="middle" x="90" y="124">안 떨어뜨리기만</text>
+<text class="small mut" text-anchor="middle" x="90" y="142">너무 나이브:</text>
+<text class="small mut" text-anchor="middle" x="90" y="158">크게 돌아가도 성공</text>
+<rect class="s-green" height="28" rx="14" width="200" x="250" y="76"></rect>
+<text class="bold" text-anchor="middle" x="350" y="95">task가 되는 만큼</text>
+<text class="small" style="fill:var(--green)" text-anchor="middle" x="350" y="130">목표: 팁이 바구니에 떨어진다</text>
+<circle class="s-red" cx="590" cy="90" r="9"></circle>
+<text class="bold" style="fill:var(--red)" text-anchor="middle" x="590" y="40">5 mm·5°</text>
+<text class="small" text-anchor="middle" x="590" y="56">처음 잡은 판정</text>
+<path class="s-line" d="M590 60 V78"></path>
+<circle class="s-box" cx="660" cy="90" r="9"></circle>
+<text class="bold" text-anchor="middle" x="660" y="124">0 mm, 0°</text>
+<text class="small mut" text-anchor="middle" x="660" y="142">6DoF가 하나도</text>
+<text class="small mut" text-anchor="middle" x="660" y="158">안 바뀜</text>
+</svg>
+<figcaption><b>그림 3.</b> 파지 기준은 "쥔다 / 못 쥔다"가 아니라 연속된 축 위의 한 점이다. 5 mm·5°는 사실상 타이트한 끝에 가까웠다.</figcaption>
+</figure>
+<p>그렇다면 무엇이 맞는 기준인가?</p>
+<div class="callout green"><b>일차 목표는 task를 수행하는 것이다. 타이트한 파지는 그 목표로 가는 수단(중간 단계)이다.</b></div>
+<p>팁을 빼는 과제라면 "팁이 원하는 곳(바구니)에 떨어진다"가 task다. 피펫이 손 안에서 조금 뒤틀려도 팁이 바구니에 떨어지면 성공이다. 수단을 성공 판정에 넣으면, task는 해냈는데 sim에서는 실패로 세는 일이 생긴다.</p>
+</section>
+<section>
+<h2 id="s4"><span class="num">04</span>그럼 기준을 어디서 가져오나</h2>
+<p>첫 생각은 이랬다. <b>실기에서 잘 되는 규칙 모션을 sim에서 돌려 보고, 그때 피펫이 얼마나 밀리는지를 기준으로 삼자.</b> 그것보다 잘하면 된다. 반론도 바로 나왔다.</p>
+<ul>
+<li>sim 규칙의 밀림(중앙값 7 mm)은 <b>sim 물리(패드 마찰, 말랑함) 때문일 수 있다.</b> 실기 규칙은 눈으로 보기에 거의 안 밀린다. sim 숫자를 기준으로 삼으면 sim 오차가 그대로 기준이 된다.</li>
+<li>원래는 실기에서 재서 가져오는 게 맞다. 하지만 지금은 실기에서 손 안 피펫의 6DoF를 잴 방법이 없다. 그래서 에이프릴태그와 RealSense로 피펫 6DoF를 재는 하위 프로젝트를 따로 열었다.</li>
+</ul>
+<p>그래도 당장 sim에서 해 볼 수 있는 것이 있다. "6DoF 기준을 빼고 규칙을 돌리면 다 누르기는 하는가? 그때 밀림 분포는 어떤가?" 결과는 규칙이 95.7 % 끝까지 누르고, 떨어뜨림은 0이었다. 판정 기준만 없으면 규칙도 대부분 task를 한다는 뜻이다. 같은 궤적으로 기준만 바꿔 다시 세어 보면 차이가 분명하다.</p>
+<figure>
+<div class="legend"><span><i style="background:var(--s1)"></i>규칙</span><span><i style="background:var(--s2)"></i>학습한 정책</span></div>
+<svg aria-label="밀림 기준을 풀수록 규칙의 성공률이 31%에서 94%로 오르고, 정책은 78%에서 92%로 오른다. 8 mm 8도부터 차이가 거의 사라진다" role="img" viewBox="0 0 720 300">
+<line class="axis" x1="70" x2="600" y1="250" y2="250"></line>
+<line class="grid" x1="70" x2="600" y1="195" y2="195"></line>
+<line class="grid" x1="70" x2="600" y1="140" y2="140"></line>
+<line class="grid" x1="70" x2="600" y1="85" y2="85"></line>
+<line class="grid" x1="70" x2="600" y1="30" y2="30"></line>
+<text class="mut" text-anchor="end" x="60" y="254">0</text>
+<text class="mut" text-anchor="end" x="60" y="199">25</text>
+<text class="mut" text-anchor="end" x="60" y="144">50</text>
+<text class="mut" text-anchor="end" x="60" y="89">75</text>
+<text class="mut" text-anchor="end" x="60" y="34">100 %</text>
+<text class="mut" text-anchor="middle" x="70" y="272">5 mm·5°</text>
+<text class="mut" text-anchor="middle" x="202" y="272">8 mm·8°</text>
+<text class="mut" text-anchor="middle" x="335" y="272">9 mm·8°</text>
+<text class="mut" text-anchor="middle" x="467" y="272">10 mm·10°</text>
+<text class="mut" text-anchor="middle" x="600" y="272">기준 없음</text>
+<text class="small mut" text-anchor="middle" x="335" y="294">밀림 기준 (오른쪽으로 갈수록 느슨)</text>
+<polyline fill="none" points="70,181.8 202.5,87.2 335,67.4 467.5,49.8 600,43.2" stroke-width="2" style="stroke:var(--s1)"></polyline>
+<polyline fill="none" points="70,78.4 202.5,54.2 335,52 467.5,52 600,47.6" stroke-width="2" style="stroke:var(--s2)"></polyline>
+<g stroke-width="2" style="fill:var(--s1);stroke:var(--surface)">
+<circle cx="70" cy="181.8" r="5"></circle>
+<circle cx="202.5" cy="87.2" r="5"></circle>
+<circle cx="335" cy="67.4" r="5"></circle>
+<circle cx="467.5" cy="49.8" r="5"></circle>
+<circle cx="600" cy="43.2" r="5"></circle>
+</g>
+<g stroke-width="2" style="fill:var(--s2);stroke:var(--surface)">
+<circle cx="70" cy="78.4" r="5"></circle>
+<circle cx="202.5" cy="54.2" r="5"></circle>
+<circle cx="335" cy="52" r="5"></circle>
+<circle cx="467.5" cy="52" r="5"></circle>
+<circle cx="600" cy="47.6" r="5"></circle>
+</g>
+<text class="small" x="82" y="186">규칙 31 %</text>
+<text class="small" x="82" y="100">정책 78 %</text>
+<text class="small" x="612" y="40">규칙 94 %</text>
+<text class="small" x="612" y="58">정책 92 %</text>
+<path class="s-line" d="M215 120 C260 120, 320 110, 335 80" stroke-dasharray="4 3"></path>
+<text class="small" x="220" y="136">조금만 풀어도 차이가 거의 사라진다</text>
+</svg>
+<figcaption><b>그림 4.</b> 같은 궤적을 밀림 기준만 바꿔 다시 센 성공률. 정확한 값은 아래 표에 있다. 정책이 90 % 근처에서 멈추는 이유는 밀림이 아니라 <b>끝까지 못 누르는 것</b>이었다.</figcaption>
+</figure>
+<div class="table-wrap">
+<table>
+<tbody><tr><th>밀림 기준</th><th class="num">5 mm·5°</th><th class="num">8 mm·8°</th><th class="num">9 mm·8°</th><th class="num">10 mm·10°</th><th class="num">기준 없음</th></tr>
+<tr><td>규칙</td><td class="num">31 %</td><td class="num">74 %</td><td class="num">83 %</td><td class="num">91 %</td><td class="num">94 %</td></tr>
+<tr><td>학습한 정책</td><td class="num">78 %</td><td class="num">89 %</td><td class="num">90 %</td><td class="num">90 %</td><td class="num">92 %</td></tr>
+</tbody></table>
+</div>
+<div class="callout warm">판정을 엄격하게 잡으면 진짜 병목이 가려진다.</div>
+</section>
+<section>
+<h2 id="s5"><span class="num">05</span>그렇다고 task만 보면 안 된다</h2>
+<p>반대로 "task 성공만"으로 가면 또 문제가 있다.</p>
+<ul>
+<li>피펫이 많이 뒤틀린 채로 끝나면 <b>다음 동작(팁 다시 꽂기, 분주 위치 맞추기)</b>이 어려워진다.</li>
+<li>정책이 "어차피 성공이니 대충 쥐자"를 배우면, 견딜 수 있는 여유가 사라진다.</li>
+</ul>
+<p>그래서 결론은 둘을 나누는 것이다.</p>
+<figure>
+<svg aria-label="판정과 품질의 분리: 판정은 끝까지 누름, 안 떨어뜨림을 강하게, 밀림은 완화 기준으로 본다. 통과한 것 안에서 품질로 덜 밀림과 전류 열 최소를 본다" role="img" viewBox="0 0 720 250">
+<rect class="s-frame" height="210" rx="12" width="400" x="20" y="20"></rect>
+<text class="bold" x="40" y="46">① 판정 (성공·실패)</text>
+<text class="small mut" x="40" y="64">task가 되는가</text>
+<rect class="s-red" height="38" rx="8" width="360" x="40" y="80"></rect>
+<text class="bold" x="56" y="104">끝까지 누름 (≥ 10 mm)</text>
+<text class="small" text-anchor="end" x="384" y="104">강하게</text>
+<rect class="s-red" height="38" rx="8" width="360" x="40" y="126"></rect>
+<text class="bold" x="56" y="150">안 떨어뜨림</text>
+<text class="small" text-anchor="end" x="384" y="150">절대</text>
+<rect class="s-box" height="38" rx="8" width="360" x="40" y="172"></rect>
+<text x="56" y="196">밀림</text>
+<text class="small" text-anchor="end" x="384" y="196">완화된 기준으로만</text>
+<path class="s-accline" d="M422 125 H476" marker-end="url(#ah-acc)"></path>
+<text class="small" text-anchor="middle" x="449" y="116">통과</text>
+<rect class="s-acc" height="130" rx="12" width="220" x="480" y="60"></rect>
+<text class="bold" text-anchor="middle" x="590" y="88">② 품질 (보상·지표)</text>
+<text text-anchor="middle" x="590" y="120">얼마나 덜 밀리나</text>
+<text text-anchor="middle" x="590" y="148">전류·열을 얼마나 덜 쓰나</text>
+<text class="small mut" text-anchor="middle" x="590" y="174">더 좋을수록 점수</text>
+</svg>
+<figcaption><b>그림 5.</b> 목표(task)는 판정에, 수단(타이트한 파지)과 비용(전류·열)은 품질에 둔다. "끝까지 누름"과 "안 떨어뜨림"은 완화하지 않는다.</figcaption>
+</figure>
+</section>
+<section>
+<h2 id="s6"><span class="num">06</span>뒤틀린 건 나중에 고치면 된다</h2>
+<p>여기서 그림이 하나 더 그려졌다.</p>
+<ul>
+<li>누르기 정책은 task가 100 % 되는 만큼만 쥐고, 전류·열은 최소로 쓴다.</li>
+<li>그 결과 피펫이 손 안에서 조금 뒤틀린다.</li>
+<li>그러면 <b>뒤틀린 피펫을 손 안에서 다시 맞추는 재파지 RL</b>을 부른다. 이것이 이 과제의 원래 출발점인 "손 안 재파지"다.</li>
+<li>재파지 정책에 필요한 입력, 즉 지금 피펫이 손 안에서 어떤 자세인지는 태그 기반 6DoF 측정이 준다.</li>
+</ul>
+<p>즉 한 정책이 모든 것을 타이트하게 하려 하지 말고, <b>skill을 나눠</b> 각자 느슨하지만 확실하게 하면 된다.</p>
+<figure>
+<svg aria-label="쥐기 규칙, 누르기 RL, 손 안 자세 측정, 필요하면 재파지 RL, 다음 공정으로 이어지는 skill 흐름" role="img" viewBox="0 40 760 190">
+<rect class="s-box" height="64" rx="10" width="110" x="10" y="60"></rect>
+<text class="bold" text-anchor="middle" x="65" y="88">쥐기</text>
+<text class="small mut" text-anchor="middle" x="65" y="108">규칙</text>
+<rect class="s-acc" height="84" rx="10" width="150" x="150" y="50"></rect>
+<text class="bold" text-anchor="middle" x="225" y="76">누르기 (RL)</text>
+<text class="small" text-anchor="middle" x="225" y="96">task 100 %</text>
+<text class="small" text-anchor="middle" x="225" y="112">전류 최소</text>
+<text class="small mut" text-anchor="middle" x="225" y="128">조금 뒤틀림 허용</text>
+<rect class="s-green" height="64" rx="10" width="140" x="330" y="60"></rect>
+<text class="bold" text-anchor="middle" x="400" y="88">자세 측정</text>
+<text class="small" text-anchor="middle" x="400" y="108">태그 6DoF</text>
+<rect class="s-box" height="64" rx="10" width="130" x="620" y="60"></rect>
+<text class="bold" text-anchor="middle" x="685" y="96">다음 공정</text>
+<rect class="s-warm" height="56" rx="10" width="160" x="470" y="160"></rect>
+<text class="bold" text-anchor="middle" x="550" y="184">재파지 (RL)</text>
+<text class="small" text-anchor="middle" x="550" y="204">뒤틀린 만큼 되돌림</text>
+<path class="s-line" d="M122 92 H146" marker-end="url(#ah)"></path>
+<path class="s-line" d="M302 92 H326" marker-end="url(#ah)"></path>
+<path class="s-line" d="M472 92 H616" marker-end="url(#ah)"></path>
+<text class="small" text-anchor="middle" x="545" y="82">뒤틀림 작음</text>
+<path class="s-warmline" d="M430 126 C430 170, 450 188, 466 188" marker-end="url(#ah-warm)" stroke-dasharray="6 4"></path>
+<text class="small" style="fill:var(--warm)" x="380" y="168">뒤틀림 큼</text>
+<path class="s-warmline" d="M632 188 C670 188, 685 160, 685 128" marker-end="url(#ah-warm)" stroke-dasharray="6 4"></path>
+</svg>
+<figcaption><b>그림 6.</b> skill을 나눈 흐름. 누르기는 느슨하지만 확실하게 하고, 뒤틀림이 크면 측정값을 받아 재파지가 고친다. 재파지는 이 과제의 원래 출발점이다.</figcaption>
+</figure>
+</section>
+<section>
+<h2 id="s7"><span class="num">07</span>배운 점과 남은 질문</h2>
+<ol>
+<li><b>기준에는 늘 "얼마나"가 있다.</b> "안 움직여야 한다" 같은 말은 숫자로 바꾸는 순간 사실상 설계 결정이 된다. 그 숫자의 출처를 적어 둬야 한다.</li>
+<li><b>판정이 실기에서 잘 되는 기준 모션을 떨어뜨리면, 판정을 먼저 의심한다.</b> 실기에서 되는 규칙이 sim 판정으로 28.5 %라면, 판정이 task를 재지 않고 있다는 신호다.</li>
+<li><b>목표와 수단을 섞지 않는다.</b> task 성공이 목표고, 타이트한 파지는 수단이다. 수단은 판정이 아니라 보상·지표에 둔다.</li>
+<li><b>기준은 다음 공정이 견디는 만큼에서 온다.</b> "규칙만큼"이 아니다. 그 숫자는 결국 실기 측정(태그 6DoF)이 정해야 한다.</li>
+<li><b>한 정책에 다 맡기지 말고 skill로 나눈다.</b> 누르기는 느슨하게 확실히 하고, 뒤틀림은 재파지가 고친다.</li>
+<li><b>정책은 판정의 빈틈을 정확히 찾아낸다.</b> 밀림 벌점만 있고 덜 누르기 벌점이 없을 때, 정책은 버튼을 덜 누르는 쪽을 배웠다. 기준을 완화해도 <b>"끝까지 누름"과 "안 떨어뜨림"은 반드시 강하게 지켜야 한다.</b></li>
+</ol>
+<figure>
+<svg aria-label="밀림 벌점만 있을 때 10 mm 도달 비율이 95.7%에서 13%로 떨어졌다" role="img" viewBox="0 0 720 150">
+<text class="bold" x="20" y="24">버튼 10 mm 도달 비율</text>
+<text class="small" x="20" y="62">규칙 모션</text>
+<rect height="24" rx="4" style="fill:var(--s1)" width="459" x="220" y="46"></rect>
+<text class="small bold" x="686" y="63">95.7 %</text>
+<text class="small" x="20" y="106">밀림 벌점만 받은 정책</text>
+<rect height="24" rx="4" style="fill:var(--s2)" width="62" x="220" y="90"></rect>
+<text class="small bold" x="290" y="107">13 %</text>
+<line class="axis" x1="220" x2="220" y1="36" y2="124"></line>
+<text class="small mut" x="220" y="142">0 %</text>
+<text class="small mut" text-anchor="end" x="700" y="142">100 %</text>
+</svg>
+<figcaption><b>그림 7.</b> 정책은 판정의 빈틈을 찾는다. 밀리지 않는 가장 쉬운 방법은 덜 누르는 것이었다. 버튼을 끝까지 누르게 하는 제약이 없으면 task 자체를 포기한다.</figcaption>
+</figure>
+<h3 id="sec-1">남은 질문</h3>
+<ul>
+<li>실기 규칙은 손 안에서 피펫이 실제로 얼마나 밀리는가? 태그로 잴 수 있으면 sim 판정 기준과 sim 물리를 둘 다 맞출 수 있다.</li>
+<li>residual RL인데도 정책이 전류를 규칙보다 더 쓴 이유는 무엇인가? 보상 균형 문제인지, sim이 실기보다 미끄러워서 세게 쥘 수밖에 없는지는 아직 모른다.</li>
+<li>덜 쥐기(전류 최소)와 덜 밀리기는 어디서 균형을 잡아야 하는가?</li>
+</ul>
+</section>
+</div>
+<div class="notes-editor" hidden data-path="content/study/pipette-thumb-press-how-tight-to-grasp/index.ko.md" data-notes data-pagefind-ignore data-astro-cid-krmc5xkp><button type="button" class="ne-open" data-astro-cid-krmc5xkp>내 생각 쓰기</button><form class="ne-form" hidden data-astro-cid-krmc5xkp><textarea rows="8" aria-label="내 생각 (markdown)" placeholder="markdown 으로 쓰기" data-astro-cid-krmc5xkp></textarea><div class="ne-actions" data-astro-cid-krmc5xkp><button type="submit" data-astro-cid-krmc5xkp>저장</button><button type="button" class="ne-delete" data-astro-cid-krmc5xkp>지우기</button><button type="button" class="ne-cancel" data-astro-cid-krmc5xkp>취소</button><span class="ne-status" role="status" data-astro-cid-krmc5xkp></span></div></form></div><div class="post-admin" hidden data-dir="content/study/pipette-thumb-press-how-tight-to-grasp" data-lang="ko" data-incoming="[]" data-relations="[{&quot;from&quot;:&quot;content/study/pipette-thumb-press-how-tight-to-grasp&quot;,&quot;target&quot;:&quot;robot-hand-pipette-rl-lessons&quot;,&quot;label&quot;:&quot;확장&quot;,&quot;title&quot;:&quot;로봇 손으로 피펫 버튼 누르기: 강화학습 기법과 배운 점&quot;},{&quot;from&quot;:&quot;content/study/pipette-thumb-press-how-tight-to-grasp&quot;,&quot;target&quot;:&quot;robot-hand-skill-chaining-rl-problems&quot;,&quot;label&quot;:&quot;관련&quot;,&quot;title&quot;:&quot;Robot Hand에서 Skill Chaining 강화학습 시 겪는 문제점과 해결 방법&quot;}]" data-pagefind-ignore data-astro-cid-krmc5xkp></div></div><nav class="toc" aria-labelledby="toc-h" data-pagefind-ignore data-astro-cid-krmc5xkp><h2 id="toc-h" data-astro-cid-krmc5xkp>목차</h2><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#s0" data-astro-cid-krmc5xkp>00 배경</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s1" data-astro-cid-krmc5xkp>01 출발점: &quot;파지는 오브젝트가 안 움직여야 한다&quot;</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s2" data-astro-cid-krmc5xkp>02 숫자를 보니 이상했다</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s3" data-astro-cid-krmc5xkp>03 깨달음: 파지 기준에는 &quot;얼마나&quot;가 있다</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s4" data-astro-cid-krmc5xkp>04 그럼 기준을 어디서 가져오나</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s5" data-astro-cid-krmc5xkp>05 그렇다고 task만 보면 안 된다</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s6" data-astro-cid-krmc5xkp>06 뒤틀린 건 나중에 고치면 된다</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#s7" data-astro-cid-krmc5xkp>07 배운 점과 남은 질문</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#sec-1" data-astro-cid-krmc5xkp>남은 질문</a></li></ol></nav></div></article><aside class="after wrap" data-pagefind-ignore data-astro-cid-krmc5xkp><section aria-labelledby="links-h" data-astro-cid-krmc5xkp><h2 id="links-h" data-astro-cid-krmc5xkp>연결된 글</h2><ul class="links" data-astro-cid-krmc5xkp><li data-type="study" data-astro-cid-krmc5xkp><span class="rel" data-astro-cid-krmc5xkp>확장</span><a href="/ko/study/robot-hand-pipette-rl-lessons/" data-astro-cid-krmc5xkp>로봇 손으로 피펫 버튼 누르기: 강화학습 기법과 배운 점</a></li><li data-type="study" data-astro-cid-krmc5xkp><span class="rel" data-astro-cid-krmc5xkp>관련</span><a href="/ko/study/robot-hand-skill-chaining-rl-problems/" data-astro-cid-krmc5xkp>Robot Hand에서 Skill Chaining 강화학습 시 겪는 문제점과 해결 방법</a></li></ul></section><section aria-labelledby="related-h" data-astro-cid-krmc5xkp><h2 id="related-h" data-astro-cid-krmc5xkp>같은 태그의 글</h2><article class="row" data-type="study" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>공부</span><time datetime="2026-12-17" data-astro-cid-gc2g3jd6>2026년 12월 17일</time></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/study/robot-hand-paper-map-grip-and-motor-heat/" data-astro-cid-gc2g3jd6>로봇 손 연구 논문 지도: 쥐기 유지와 모터 열·토크</a></h3><p class="summary" data-astro-cid-gc2g3jd6>블로그에 쌓인 논문 30편을 로봇 손 연구의 두 축(자기 움직임의 반력에도 쥐기 유지, 작업은 그대로 하며 모터 열·전류·토크 줄이기)으로 묶고, 논문마다 가져갈 것과 주의할 점을 한 줄씩 적었다. 앞에는 여러 논문에서 반복된 교훈 7가지(열은 τ²이고 문제는 버티는 토크, 온도 값 대신 Ṫ나 정상상태 온도, 자세로 J 바꾸기, τ² 벌점 기준선의 부재 등)를 둔다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/dexterous-hand/" title="domain/robotics/dexterous-hand" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 손</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-17" data-astro-cid-gc2g3jd6>2026년 12월 17일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/intent-driven-shared-autonomy-enables-in-hand/" data-astro-cid-gc2g3jd6>Intent-Driven Shared Autonomy Enables In-Hand Manipulation in Dexterous Teleoperation</a></h3><p class="summary" data-astro-cid-gc2g3jd6>원격 조종에서 손가락 관절 대신 의도만 옮긴다. 장갑 손짓을 동작 어휘 10가지와 속도로 읽고, 시뮬레이션 RL 교사를 포인트 클라우드 학생으로 증류한 제어기가 손가락을 맞춘다. 실제 DG-5F 손 13작업에서 88/130(관절 직접 매핑 6/130). 사람의 시각 보정이 학생에게 없는 물체 자세를 메운다는 근거는 있지만, 기준선이 손안 조작에 약한 직접 매핑뿐이고 교사-학생 차이는 수치가 없다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/dexterous-hand/" title="domain/robotics/dexterous-hand" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 손</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/in-hand-manipulation/" title="domain/robotics/in-hand-manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>손안 조작</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/training/distillation/" title="method/training/distillation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>학습</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>지식 증류</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>시뮬레이션-실제 전이</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-14" data-astro-cid-gc2g3jd6>2026년 12월 14일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/bounded-reflexes-below-the-policy-robust/" data-astro-cid-gc2g3jd6>Bounded Reflexes Below the Policy: Robust Grasping with Less Motor Heat</a></h3><p class="summary" data-astro-cid-gc2g3jd6>미끄러짐 대응을 정책 안에서 학습하지 않고, 정책 아래 1 kHz 반사 계층에서 손가락별 미끄럼 반사를 물체에 알짜 렌치가 남지 않게 나눠 주는 구조다. LEAP 손 시뮬레이션에서 같은 실패율의 고정 강파지보다 관절 발열 대리값이 2.5–2.9배 낮고, 절약은 전부 버티는 토크에서 나왔다. 다만 기준선이 반사 없는 강파지이고, 센서는 시뮬레이터의 이상적 접촉 정보이며, 학습 정책 결과는 초기값 효과에 가깝다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/dexterous-hand/" title="domain/robotics/dexterous-hand" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 손</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/tactile-sensing/" title="domain/robotics/tactile-sensing" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>촉각 센싱</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/control/" title="method/control" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>제어</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-10" data-astro-cid-gc2g3jd6>2026년 12월 10일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/calibration-free-per-finger-force-feedback-slip/" data-astro-cid-gc2g3jd6>Calibration-free per-finger force-feedback slip control for grasping by anthropomorphic hand with tri-axial tactile sensors</a></h3><p class="summary" data-astro-cid-gc2g3jd6>5지 사람형 손의 손끝 3축 촉각 센서로, 기준선 대비 접선력이 연속 샘플 사이에서 급변하면 미끄러짐으로 보고 그 손가락만 더 굽히는 규칙 기반 제어기다. 같은 루프에서 모터 전류가 문턱을 넘으면 손가락을 조금 편다. 물체 3개에서 0.02–0.30초 안에 반응했지만, 시행 횟수와 성공률이 없고 손가락 단위의 효율 이득도 비교 없이 주장한다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/manipulation/" title="domain/robotics/manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 조작</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/dexterous-hand/" title="domain/robotics/dexterous-hand" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 손</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/tactile-sensing/" title="domain/robotics/tactile-sensing" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>촉각 센싱</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/control/" title="method/control" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>제어</span></a></li></ul></div></article></section></aside></main><footer class="wrap" data-astro-cid-hkbrpulz><p class="site-footer" data-astro-cid-hkbrpulz>Tech Blog</p></footer><dialog class="search" aria-label="글 검색" data-unavailable="검색 색인은 사이트를 빌드할 때 만들어집니다. npm run build 후 npm run preview 에서 확인하세요." data-astro-cid-ac66eqjo><div class="search-head" data-astro-cid-ac66eqjo><h2 data-astro-cid-ac66eqjo>글 검색</h2><button type="button" class="close" data-search-close data-astro-cid-ac66eqjo>닫기</button></div><div id="pagefind" class="search-body" data-astro-cid-ac66eqjo></div></dialog><script type="module">var e=document.querySelector(`dialog.search`),t=e.querySelector(`#pagefind`),n=!1;async function r(){if(!n){n=!0;try{let e=document.createElement(`link`);e.rel=`stylesheet`,e.href=`/pagefind/pagefind-ui.css`,document.head.append(e),await new Promise((e,t)=>{let n=document.createElement(`script`);n.src=`/pagefind/pagefind-ui.js`,n.onload=()=>e(),n.onerror=()=>t(Error(`pagefind missing`)),document.head.append(n)}),new PagefindUI({element:t,showSubResults:!0,showImages:!1,autofocus:!0})}catch{t.textContent=e.dataset.unavailable??``}}}function i(){e.showModal(),r(),t.querySelector(`input`)?.focus()}document.querySelectorAll(`[data-search-open]`).forEach(e=>e.addEventListener(`click`,i)),e.querySelector(`[data-search-close]`).addEventListener(`click`,()=>e.close()),e.addEventListener(`click`,t=>{t.target===e&&e.close()}),document.addEventListener(`keydown`,t=>{let n=t.target.tagName;e.open||n===`INPUT`||n===`TEXTAREA`||(t.key===`/`||(t.metaKey||t.ctrlKey)&&t.key.toLowerCase()===`k`)&&(t.preventDefault(),i())});</script></body></html><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_0_lang.C9cTWiA5.js"></script><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_1_lang.BhCYdHk-.js"></script>
