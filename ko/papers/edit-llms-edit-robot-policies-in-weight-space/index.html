@@ -1,0 +1,237 @@
+<!DOCTYPE html><html lang="ko" data-astro-cid-hkbrpulz><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Large Language Models Can Edit Robot Policies in Weight Space (EDIT) | Tech Blog</title><meta name="description" content="언어 모델이 배포된 보행 정책의 가중치를 상호작용 기록과 함께 읽고 직접 고친다(재학습 없음). 시뮬 고장 32건 중 Opus 5.5 가 30건을 중앙값 36초에 복구했고, 같은 600초 동안 미세조정은 최대 2건이다. 실물 Go2 에서는 센서 오프셋 2/2, 뒤로 걷기 3/7 이다. 다만 복구한 고장은 모두 해석적 보정이 있는 부호 반전·오프셋이고, 몸체 변화·지연에서는 이점이 없으며, 진단만 하는 단순 대조군이 없다."><meta property="og:title" content="Large Language Models Can Edit Robot Policies in Weight Space (EDIT)"><meta property="og:description" content="언어 모델이 배포된 보행 정책의 가중치를 상호작용 기록과 함께 읽고 직접 고친다(재학습 없음). 시뮬 고장 32건 중 Opus 5.5 가 30건을 중앙값 36초에 복구했고, 같은 600초 동안 미세조정은 최대 2건이다. 실물 Go2 에서는 센서 오프셋 2/2, 뒤로 걷기 3/7 이다. 다만 복구한 고장은 모두 해석적 보정이 있는 부호 반전·오프셋이고, 몸체 변화·지연에서는 이점이 없으며, 진단만 하는 단순 대조군이 없다."><meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e131b" media="(prefers-color-scheme: dark)"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" hreflang="en" href="/en/papers/edit-llms-edit-robot-policies-in-weight-space/"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"><script>
+      // 깜빡임 방지: 렌더 전에 테마 결정 (저장값 > 시스템 설정)
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {}
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.BJamWqg3.css"><style>.tagpath[data-astro-cid-jjfiepte]{font-size:var(--step--1);color:var(--ink-3);flex-wrap:wrap;align-items:baseline;gap:0 .3em;line-height:1.6;text-decoration:none;display:inline-flex}.leaf[data-astro-cid-jjfiepte]{color:var(--ink-2);font-weight:500}.sep[data-astro-cid-jjfiepte]{opacity:.55}.tagpath[data-astro-cid-jjfiepte]:hover .leaf[data-astro-cid-jjfiepte]{color:var(--ink);text-underline-offset:.2em;text-decoration:underline}.row[data-astro-cid-gc2g3jd6]{border-top:1px solid var(--rule);grid-template-columns:8.5rem 1fr;gap:.25rem 1.5rem;padding-block:1.6rem;display:grid}.meta[data-astro-cid-gc2g3jd6]{font-size:var(--step--1);color:var(--ink-3);font-variant-numeric:tabular-nums;flex-direction:column;gap:.15rem;padding-top:.3rem;display:flex}.type[data-astro-cid-gc2g3jd6]{color:var(--type);align-items:center;gap:.45rem;font-weight:600;display:inline-flex}.type[data-astro-cid-gc2g3jd6]:before{content:"";background:var(--type);border-radius:2px;width:.5rem;height:.5rem}.pending[data-astro-cid-gc2g3jd6]{color:var(--ink-3);align-self:flex-start;font-size:.75rem}.draft[data-astro-cid-gc2g3jd6]{border:1px dashed var(--rule-strong);border-radius:4px;align-self:flex-start;margin-top:.3rem;padding:0 .4rem;font-size:.75rem}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-2);margin:0;font-weight:600;line-height:1.35}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]{background-image:linear-gradient(var(--type), var(--type));background-position:0 100%;background-repeat:no-repeat;background-size:0 2px;text-decoration:none;transition:background-size .2s}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:hover,.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:focus-visible{background-size:100% 2px}.summary[data-astro-cid-gc2g3jd6]{max-width:62ch;color:var(--ink-2);margin:.45rem 0 0}.tags[data-astro-cid-gc2g3jd6]{flex-wrap:wrap;gap:.1rem 1.1rem;margin:.6rem 0 0;padding:0;list-style:none;display:flex}@media (width<=640px){.row[data-astro-cid-gc2g3jd6]{grid-template-columns:1fr;padding-block:1.25rem}.meta[data-astro-cid-gc2g3jd6]{flex-flow:wrap;gap:.75rem;padding-top:0}.draft[data-astro-cid-gc2g3jd6]{margin-top:0}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-1)}}
+</style><link rel="stylesheet" href="/_astro/_slug_.y0bcMRw3.css"></head><body data-astro-cid-hkbrpulz><a class="skip" href="#main" data-astro-cid-hkbrpulz>본문 바로가기</a><header class="site-header wrap" data-astro-cid-nen7h5rs><a class="wordmark" href="/ko/" translate="no" data-astro-cid-nen7h5rs>Tech Blog</a><nav class="nav" aria-label="주 메뉴" data-astro-cid-nen7h5rs><ul data-astro-cid-nen7h5rs><li data-type="paper" data-astro-cid-nen7h5rs><a href="/ko/papers/" aria-current="page" data-astro-cid-nen7h5rs>논문</a></li><li data-type="study" data-astro-cid-nen7h5rs><a href="/ko/study/" data-astro-cid-nen7h5rs>공부</a></li><li data-type="dev" data-astro-cid-nen7h5rs><a href="/ko/dev/" data-astro-cid-nen7h5rs>개발</a></li><li data-type="clip" data-astro-cid-nen7h5rs><a href="/ko/clips/" data-astro-cid-nen7h5rs>클립</a></li><li data-astro-cid-nen7h5rs><a href="/ko/graph/" data-astro-cid-nen7h5rs>그래프</a></li><li data-astro-cid-nen7h5rs><a href="/ko/tags/" data-astro-cid-nen7h5rs>태그</a></li></ul></nav><div class="tools" data-astro-cid-nen7h5rs><button class="icon-btn" type="button" data-search-open aria-label="검색" aria-keyshortcuts="/" data-astro-cid-nen7h5rs><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg></button><a class="lang" href="/en/papers/edit-llms-edit-robot-policies-in-weight-space/" hreflang="en" aria-label="영어로 보기" data-astro-cid-nen7h5rs>English</a><button class="icon-btn" type="button" data-theme-toggle data-label-light="라이트 모드로 전환" data-label-dark="다크 모드로 전환" aria-label="다크 모드로 전환" data-astro-cid-nen7h5rs><svg class="sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg><svg class="moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" data-astro-cid-nen7h5rs></path></svg></button></div></header><script type="module">var e=document.querySelector(`[data-theme-toggle]`),t=document.documentElement,n=()=>{let n=t.dataset.theme===`dark`;document.querySelectorAll(`meta[name="theme-color"]`).forEach(e=>{e.setAttribute(`content`,n?`#0e131b`:`#f4f6f9`),e.removeAttribute(`media`)}),e.setAttribute(`aria-label`,(n?e.dataset.labelLight:e.dataset.labelDark)??``),e.setAttribute(`aria-pressed`,String(n))};n(),e.addEventListener(`click`,()=>{t.dataset.theme=t.dataset.theme===`dark`?`light`:`dark`;try{localStorage.setItem(`theme`,t.dataset.theme)}catch{}n()});</script><main id="main" data-astro-cid-hkbrpulz><article class="post wrap" data-type="paper" data-pagefind-body data-astro-cid-krmc5xkp><header class="head" data-astro-cid-krmc5xkp><div class="meta" data-astro-cid-krmc5xkp><a class="type" href="/ko/papers/" data-pagefind-ignore data-astro-cid-krmc5xkp>논문</a><time datetime="2026-12-22" data-astro-cid-krmc5xkp>2026년 12월 22일</time><span class="pending" data-astro-cid-krmc5xkp>AI 정리, 검수 전</span></div><h1 data-astro-cid-krmc5xkp>Large Language Models Can Edit Robot Policies in Weight Space (EDIT)</h1><p class="summary" data-astro-cid-krmc5xkp>언어 모델이 배포된 보행 정책의 가중치를 상호작용 기록과 함께 읽고 직접 고친다(재학습 없음). 시뮬 고장 32건 중 Opus 5.5 가 30건을 중앙값 36초에 복구했고, 같은 600초 동안 미세조정은 최대 2건이다. 실물 Go2 에서는 센서 오프셋 2/2, 뒤로 걷기 3/7 이다. 다만 복구한 고장은 모두 해석적 보정이 있는 부호 반전·오프셋이고, 몸체 변화·지연에서는 이점이 없으며, 진단만 하는 단순 대조군이 없다.</p><dl class="source" data-astro-cid-krmc5xkp><dd class="byline" data-astro-cid-krmc5xkp>Sungmin Cho, Jangwon Kim, Jongsoo Lee, Soohee Han, arXiv, 2026</dd><dt data-astro-cid-krmc5xkp>원문</dt><dd data-astro-cid-krmc5xkp><a href="https://arxiv.org/abs/2612.14417" rel="noopener" data-astro-cid-krmc5xkp>arXiv 2612.14417</a></dd><dd data-astro-cid-krmc5xkp><a href="https://doi.org/10.48550/arXiv.2612.14417" rel="noopener" data-astro-cid-krmc5xkp>DOI 10.48550/arXiv.2612.14417</a></dd></dl><ul class="tags" data-pagefind-ignore data-astro-cid-krmc5xkp><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/domain/robotics/locomotion/" title="domain/robotics/locomotion" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>분야</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>보행·이동</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>방법론</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/domain/robotics/" title="domain/robotics" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>분야</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로보틱스</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>방법론</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>시뮬레이션-실제 전이</span></a></li></ul><div class="tags-editor" hidden data-dir="content/papers/edit-llms-edit-robot-policies-in-weight-space" data-pagefind-ignore data-astro-cid-krmc5xkp></div></header><div class="columns" data-astro-cid-krmc5xkp><div class="prose" data-astro-cid-krmc5xkp><p class="note" data-astro-cid-krmc5xkp>이 글은 로컬 LLM이 원문을 읽고 정리했으며 아직 사람이 검수하지 않았습니다. 수치나 주장은 원문으로 확인하세요.</p><details class="toc-inline" data-pagefind-ignore data-astro-cid-krmc5xkp><summary data-astro-cid-krmc5xkp>목차</summary><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#tldr" data-astro-cid-krmc5xkp>TL;DR</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#문제-정의" data-astro-cid-krmc5xkp>문제 정의</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#핵심-아이디어" data-astro-cid-krmc5xkp>핵심 아이디어</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#방법론" data-astro-cid-krmc5xkp>방법론</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#figure-해설" data-astro-cid-krmc5xkp>Figure 해설</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#실험-결과" data-astro-cid-krmc5xkp>실험 결과</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#시뮬레이션-online-edit-시드-0-정책-48건" data-astro-cid-krmc5xkp>시뮬레이션 Online Edit (시드 0 정책, 48건)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#미세조정과-비교할-때-주의할-점" data-astro-cid-krmc5xkp>미세조정과 비교할 때 주의할 점</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#실물-go2-부록-l-표-13" data-astro-cid-krmc5xkp>실물 Go2 (부록 L, 표 13)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#한계" data-astro-cid-krmc5xkp>한계</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#비판적-검토" data-astro-cid-krmc5xkp>비판적 검토</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#강점" data-astro-cid-krmc5xkp>강점</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#약점의문" data-astro-cid-krmc5xkp>약점·의문</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#재현-가능성" data-astro-cid-krmc5xkp>재현 가능성</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#우리-작업과의-연결" data-astro-cid-krmc5xkp>우리 작업과의 연결</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#내-생각" data-astro-cid-krmc5xkp>내 생각</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#관련-논문" data-astro-cid-krmc5xkp>관련 논문</a></li></ol></details><h2 id="tldr">TL;DR</h2>
+<ul>
+<li>이미 배포된 보행 정책(MLP)의 <strong>가중치를 언어 모델이 직접 고친다.</strong> 역전파도 재학습도 없다. 언어 모델(System 2)은 정책 구조와 가중치, 그리고 로봇이 움직인 기록(상태·행동·보상)을 보고 수정안을 낸다. 그동안 로봇은 현재 정책으로 계속 움직인다.</li>
+<li><strong>시뮬레이션 고장 복구:</strong> Gymnasium MuJoCo 로봇 4종, 정책 8개, 고장 4종으로 32건을 시험했다.
+<ul>
+<li>Opus 5.5 는 32건 중 30건을 복구했다(경보 후 중앙값 36초, 언어 모델 추론 포함).</li>
+<li>같은 600초 동안 RL 미세조정은 최대 2건, 무작위 탐색(ARS, CR-FM-NES)은 최대 1건이다.</li>
+</ul>
+</li>
+<li><strong>실제 Unitree Go2:</strong>
+<ul>
+<li>허벅지 각도 센서 −0.50 rad 오프셋은 Opus 5.5 가 2번 모두 상쇄했다.</li>
+<li>앞으로만 걷도록 학습한 정책을 뒤로 걷게 만드는 시도는 실물 시험까지 간 7세션 중 3세션이 통과했다. 모두 GPT-6.3 Astra 다.</li>
+</ul>
+</li>
+<li>다만 <strong>복구한 고장은 모두 해석적 보정값이 있는 “신호 경로” 고장</strong>이다(부호 반전, 오프셋). 몸체가 바뀌거나 지연이 생기면 이점이 없다. 새 행동은 시뮬에서도 별도 보류 검증을 16건 중 3건만 통과했다.</li>
+</ul>
+<h2 id="문제-정의">문제 정의</h2>
+<p>VLA 같은 이중 시스템 구조에서 큰 모델(System 2)은 하위 정책(System 1)에 명령, 잠재 벡터, 스킬 선택만 넘긴다. 하위 정책의 가중치는 배포 후 고정된다. 그래서 두 경우에 막힌다.</p>
+<ul>
+<li>정책이 배우지 않은 행동이 필요할 때 (예: 앞으로 걷기만 배운 정책에 뒤로 걷기를 시킬 때)</li>
+<li>센서나 구동기가 고장 나 정책이 맞지 않게 됐을 때</li>
+</ul>
+<p>보통은 미세조정이나 재학습으로 푼다. 이 논문은 System 2 가 <strong>가중치를 직접 고쳐서</strong> 운용 중에 바로 적응할 수 있는지 묻는다.</p>
+<h2 id="핵심-아이디어">핵심 아이디어</h2>
+<ul>
+<li><strong>가중치와 실제 움직임 기록을 같이 준다.</strong> 가중치는 상태가 행동으로 어떻게 바뀌는지를, 기록은 그 결과 로봇이 어떻게 움직였는지를 보여 준다. 언어 모델은 고장 전후 기록을 비교해 원인을 추정하고, 해당 채널과 이어진 가중치만 고친다.</li>
+<li><strong>수정은 W₀ 와의 차이로 남긴다.</strong> 나빠지면 언제든 원래 가중치로 되돌릴 수 있다.</li>
+</ul>
+<h2 id="방법론">방법론</h2>
+<ul>
+<li><strong>System 1 (시뮬):</strong> 은닉층 2개(각 64, tanh)의 MLP 다. 로봇마다 SAC 1개, PPO 1개씩 학습해 정책 8개를 만들었다. 제어 주기는 HalfCheetah·Ant 20 Hz, Hopper·Walker2d 125 Hz 다.</li>
+<li><strong>System 2:</strong> 범용 언어 모델(Haiku/Sonnet/Opus 5.5, Fable 5.2, GPT-6.x)이다.
+<ul>
+<li>받는 정보: 로봇 설명, 상태·행동 채널 이름, 정책 식, 목표.</li>
+<li>고장 경보 메시지는 원인을 밝히지 않는다.</li>
+<li>NumPy·SciPy 만 되는 격리된 Python 환경에서 가중치를 분석한다. 시뮬레이터 직접 접근은 막혀 있다.</li>
+</ul>
+</li>
+<li><strong>Online Edit:</strong> 600초 동안 한 번 이어서 돌린다.
+<ul>
+<li>30초에 고장이나 지시가 들어오고, 32초에 경보가 울린다.</li>
+<li>언어 모델은 고장 전 30초 기록과 최근 120초 기록을 본다.</li>
+<li>수정안을 배포한 뒤 1–60초 지켜보고 다시 고친다.</li>
+</ul>
+</li>
+<li><strong>고장 4종:</strong> 구동기 부호 반전, 관절 속도 센서 부호 반전, 두 반전 동시, 각도 센서 ±0.5 rad 오프셋. 모두 해석적으로 정확한 보정 가중치가 있어서 이것을 오라클로 쓴다.</li>
+<li><strong>새 행동 2종:</strong> 뒤로 달리기(−v/v_org ≥ 0.5), 절반 속도(오차 10% 이내).</li>
+<li><strong>실물 Go2:</strong> 50 Hz, 입력 45개, ELU 층 3개(512, 256, 128), 출력 12개다. 걸을 때마다 사람이 안전 승인했다.</li>
+</ul>
+<h2 id="figure-해설">Figure 해설</h2>
+<p><img alt="그림 1 (원 논문 그림 1) | System 2(언어 모델)가 가중치와 상호작용 기록을 분석해 수정안을 만들고, 수정한 가중치를 System 1(제어 정책)에 배포한다." loading="lazy" decoding="async" width="1420" height="550" src="/_astro/fig-1.BtFO-86H_18lw3y.webp"></p>
+<p><em>그림 1 (원 논문 그림 1) | System 2(언어 모델)가 가중치와 상호작용 기록을 분석해 수정안을 만들고, 수정한 가중치를 System 1(제어 정책)에 배포한다. (출처: 원 논문)</em></p>
+<p>System 2 가 가중치와 상호작용 기록을 분석해 수정안 E⁽ᵏ⁾ 을 만든다. 수정한 가중치 W⁽ᵏ⁺¹⁾ 를 System 1 에 배포하고, 그 결과 기록이 다음 수정에 쓰인다.</p>
+<p><img alt="그림 2 (원 논문 그림 2) | 실물 Go2 의 가중치 수정. (a) 센서 오프셋을 첫 층 바이어스로 상쇄, (b) 앞·뒤 다리 채널을 맞바꿔 뒤로 걷기, (c) 대각선 다리 종아리 신호로 왼쪽 돌기." loading="lazy" decoding="async" width="1420" height="625" src="/_astro/fig-2.Cpftb3BN_ZbIrLJ.webp"></p>
+<p><em>그림 2 (원 논문 그림 2) | 실물 Go2 의 가중치 수정. (a) 센서 오프셋을 첫 층 바이어스로 상쇄, (b) 앞·뒤 다리 채널을 맞바꿔 뒤로 걷기, (c) 대각선 다리 종아리 신호로 왼쪽 돌기. (출처: 원 논문)</em></p>
+<p>(a) 센서 오프셋: 입력 xⱼ 에 −0.50 이 더해졌으면 첫 층 바이어스를 b₁’ = b₁ + 0.50·W₁[:, j] 로 옮기면 정확히 상쇄된다. 첫 활성화 전에 오프셋이 지워진다.
+(b) 뒤로 걷기: 첫 층과 마지막 층에서 앞다리와 뒷다리 채널을 맞바꿨다. 가운데 층(W₂, W₃)은 그대로다.
+(c) 왼쪽 돌기: 대각선 다리 쌍(FL·RR 대 FR·RL)의 종아리 신호가 반대 위상으로 나온다. 이 정책은 시뮬에서 고르고 실물에서 재생만 했다.</p>
+<p><img alt="그림 3 (원 논문 그림 5) | 고장 뒤 정규화 보상(고장 32건 평균). EDIT(Opus 5.5)는 100초 안에 약 0.8 로 회복하고, 미세조정 세 가지는 0.25 아래에 머문다." loading="lazy" decoding="async" width="1420" height="520" src="/_astro/fig-3.D39zMYrp_Hdzww.webp"></p>
+<p><em>그림 3 (원 논문 그림 5) | 고장 뒤 정규화 보상(고장 32건 평균). EDIT(Opus 5.5)는 100초 안에 약 0.8 로 회복하고, 미세조정 세 가지는 0.25 아래에 머문다. (출처: 원 논문)</em></p>
+<p>고장 32건 평균의 정규화 보상(1 = 고장 전, 0 = 고장 난 원래 정책)이다. EDIT(Opus 5.5)는 100초 안에 0.8 근처까지 올라간다. 미세조정 세 가지는 570초 동안 0.25 아래에 머문다.</p>
+<h2 id="실험-결과">실험 결과</h2>
+<h3 id="시뮬레이션-online-edit-시드-0-정책-48건">시뮬레이션 Online Edit (시드 0 정책, 48건)</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>방법</th><th>고장 점수</th><th>지속 복구</th><th>복구 시간(중앙값)</th><th>새 행동 도달</th></tr></thead><tbody><tr><td>수정 없음</td><td>0.00</td><td>0/32</td><td>–</td><td>1/16</td></tr><tr><td>해석적 보정 (오라클)</td><td>1.00</td><td>32/32</td><td>0 s</td><td>–</td></tr><tr><td>ARS (출력층)</td><td>0.06</td><td>0/32</td><td>–</td><td>4/16</td></tr><tr><td>CR-FM-NES (출력층)</td><td>−0.02</td><td>1/32</td><td>–</td><td>4/16</td></tr><tr><td>미세조정 (멈춤 없음)</td><td>0.20</td><td>2/32</td><td>–</td><td>5/16</td></tr><tr><td>Haiku 5.5</td><td>0.46</td><td>16/32</td><td>–</td><td>6/16</td></tr><tr><td>Sonnet 5.5</td><td>0.65</td><td>23/32</td><td>120 s</td><td>8/16</td></tr><tr><td><strong>Opus 5.5</strong></td><td>0.86</td><td>30/32</td><td>36 s</td><td>10/16</td></tr><tr><td>Fable 5.2</td><td>0.95</td><td>32/32</td><td>26 s</td><td>10/16</td></tr><tr><td>GPT-6.2-Astra</td><td>0.86</td><td>28/32</td><td>32 s</td><td>11/16</td></tr></tbody></table>
+<ul>
+<li><strong>상호작용 기록을 빼면</strong> (가중치와 요약값만 주면) Opus 5.5 의 지속 복구가 29/32 에서 18/32 로 떨어진다. 복구 시간은 46초에서 250초로 늘고, 넘어짐은 런당 47번에서 90번이 된다. 다섯 모델 모두 같은 방향이다. 새 행동 과제에서는 차이가 없다.</li>
+<li><strong>이름을 숨겨도, 은닉 뉴런 순서를 섞어도</strong> 성능이 떨어지지 않는다. 반면 같은 모델에 보상만 주는 블랙박스 최적화는 ARS 보다 못하다(전체 0.11 대 0.27). 즉 성능은 가중치와 기록을 본다는 데서 나온다.</li>
+<li><strong>수정은 해석적 보정과 거의 같다.</strong> 코사인 유사도 중앙값이 1.00 이고, 고장 채널과 이어진 층에 몰린다. 뒤로 걷기 수정은 세 층 전체에 걸치며, rank-1 로 자르면 0.03 으로 무너진다.</li>
+<li><strong>다른 시드로 재현:</strong> 독립 시드 정책 16개에서 지속 복구 59/64 다.</li>
+<li><strong>비용:</strong> Opus 5.5 세션당 약 $0.25 다.</li>
+</ul>
+<h3 id="미세조정과-비교할-때-주의할-점">미세조정과 비교할 때 주의할 점</h3>
+<ul>
+<li>미세조정에 4배 예산(256×1,000 스텝)을 주면 18건 부분집합에서 고장 점수가 −0.10 에서 0.80 으로 오르고, 뒤로 걷기에서는 Opus 5.5 를 앞선다(0.19 대 0.11).</li>
+<li><strong>추가 변화 8종 (부록 D.3):</strong>
+<ul>
+<li>몸통 질량 2.5배, 관절 하나 고장, 구동기 하나 토크 25%, 경사 10°</li>
+<li>지연 40–50 ms, 각도 센서 멈춤</li>
+<li>이런 경우에는 System 2 가 유리한 조합이 30개 중 3개뿐이다. 구동 지연에서는 36세션 중 1세션만 복구했다.</li>
+</ul>
+</li>
+</ul>
+<h3 id="실물-go2-부록-l-표-13">실물 Go2 (부록 L, 표 13)</h3>
+<ul>
+<li><strong>센서 오프셋:</strong> 2/2 성공이다. 수정 후 행동은 오프셋을 뺀 입력에 대한 원래 정책 행동과 2×10⁻¹⁵ 이내로 일치했다.</li>
+<li><strong>뒤로 걷기:</strong>
+<ul>
+<li>7세션 중 3세션이 통과했다.</li>
+<li>첫 성공 수정은 189,324개 중 23,564개(12.45%)를 바꿨다.</li>
+<li>−0.50 m/s 명령에서 다리 오도메트리로 −0.308 m/s 가 나왔다.</li>
+<li>외부 측정으로 몸체 속도나 미끄러짐은 재지 않았다.</li>
+</ul>
+</li>
+<li><strong>왼쪽 돌기:</strong> 5초 동안 124°, 149° 돌았다. 시뮬에서 고른 정책을 재생한 결과다.</li>
+</ul>
+<h2 id="한계">한계</h2>
+<ul>
+<li>실물 시험은 로봇 한 대, 5초 걷기, 걸을 때마다 사람 승인이다.</li>
+<li>실물에서는 일부 상태와 보상을 탑재 센서로 직접 잴 수 없다.</li>
+<li>센서를 잃거나 몸체·동역학이 크게 바뀌면 미세조정과 같거나 그보다 못하다.</li>
+<li>정책은 작은 MLP 다. 큰 시각-운동 정책으로 넓히는 것은 앞으로의 과제다.</li>
+</ul>
+<h2 id="비판적-검토">비판적 검토</h2>
+<h3 id="강점">강점</h3>
+<ul>
+<li><strong>대조군이 꼼꼼하다.</strong> 기록을 뺀 조건, 이름 익명화, 뉴런 순서 섞기, 같은 모델의 블랙박스 최적화, 노름을 맞춘 무작위 섭동을 모두 했다. 그래서 “가중치와 기록을 같이 읽는 것”이 효과의 원인이라는 주장이 잘 받쳐진다 (근거: 표 3, 표 10, 표 9).</li>
+<li><strong>수정이 해석 가능하다.</strong> 고장 복구 수정이 해석적 보정과 코사인 1.00 으로 맞는다. “그럴듯한 무작위 수정”이 아니라 정확한 구조적 수정임을 보였다 (근거: 부록 G).</li>
+<li><strong>실패 영역을 스스로 보고했다.</strong> 몸체 변화, 지연, 센서 멈춤에서는 이점이 없다고 밝혔다 (근거: 부록 D.3).</li>
+</ul>
+<h3 id="약점의문">약점·의문</h3>
+<ul>
+<li><strong>고장 종류가 언어 모델에 유리하다.</strong> 부호 반전과 오프셋은 입력이나 출력 채널 하나에 대한 선형 변환이라, 해당 행이나 열을 뒤집거나 바이어스를 옮기면 정확히 풀린다. 복구 32건이 모두 이 종류다. 그러니 “언어 모델이 정책을 고친다”기보다 **“기록으로 어느 채널이 어떻게 틀렸는지 진단하고, 알려진 공식으로 보정한다”**에 가깝다 (해석).</li>
+<li><strong>진단만 따로 했을 때와 비교하지 않았다.</strong> 예를 들어 고장 전후 기록에 채널별 오프셋·부호를 최소제곱으로 맞추고 해석적 보정을 적용하는 단순한 대조군이 없다. 이 대조군이 비슷하게 되면, 언어 모델이 기여한 것은 “진단 자동화”뿐이다 (근거: 표 1의 오라클은 고장을 아는 경우뿐).</li>
+<li><strong>미세조정 기준선이 600초 안에서 불리하다.</strong> 확률적 정책으로 데이터를 모으고 480초에야 결정적 정책으로 바꾼다. 예산을 4배 주면 고장 점수 0.80 까지 간다. 그러니 “최대 2건” 비교는 <strong>시간 제약 아래에서의 비교</strong>로 읽어야 한다 (근거: 표 6).</li>
+<li><strong>과제 정보가 샌다.</strong> 일부 도구 출력에 과제 코드(예: Go2 두 시험의 A4)가 보였고, 그 효과는 분리하지 않았다. 상태·행동 차원만으로도 어떤 벤치마크인지 드러난다. 익명화 세션 48개 중 37개는 첫 응답에서 맞는 로봇을 짚었다 (근거: 부록 H, K).</li>
+<li><strong>새 행동은 약하다.</strong>
+<ul>
+<li>10초 창에서 목표에 한 번 닿는 것은 10/16 이지만, 별도 보류 검증은 3/16 이다.</li>
+<li>시뮬 뒤로 달리기는 HalfCheetah 만 기준을 채웠다.</li>
+<li>실물 뒤로 걷기도 3/7 이고, 속도는 다리 오도메트리로만 쟀다 (근거: 4.4.2절, 부록 D.1, 표 13).</li>
+</ul>
+</li>
+</ul>
+<h3 id="재현-가능성">재현 가능성</h3>
+<p>프롬프트와 도구 정의(simulation.json, go2_*.txt)를 첨부 파일로 공개했다고 한다. 정책은 Gymnasium 표준 환경이라 다시 만들기 쉽다. 다만 결과가 특정 상용 모델 버전에 묶여 있다.</p>
+<h3 id="우리-작업과의-연결">우리 작업과의 연결</h3>
+<ul>
+<li><strong>우리 손에서 가장 그럴듯한 용도는 “보정 오류 진단”이다.</strong> 엔코더 영점 오프셋, 정비 뒤 모터 배선이나 방향이 바뀐 경우는 논문의 고장 종류와 정확히 같은 꼴이다. 바이어스 이동이나 행·열 부호 반전으로 정책을 다시 학습하지 않고 고칠 수 있다. 이 공식은 언어 모델 없이도 쓸 수 있다.
+<ul>
+<li><strong>판정 실험:</strong> 우리 손 시뮬에서 관절 하나에 엔코더 오프셋(±0.1–0.5 rad)과 부호 반전을 넣는다. 고장 전후 기록에서 채널별 오프셋·부호를 최소제곱으로 추정해 보정하는 기준선을 언어 모델 진단과 비교한다. 기준선이 비슷하면 언어 모델은 필요 없다.</li>
+</ul>
+</li>
+<li><strong>발열에는 이 방식이 안 맞는다.</strong> 모터가 열로 출력이 떨어지는 상황은 논문의 “구동기 하나 토크 25%“에 가깝다. 이 범주에서는 System 2 가 거의 이점을 보이지 않았다. 출력 감소나 마찰 변화는 바이어스 하나로 풀리지 않는 동역학 변화이기 때문이다 (해석). 토크 여유와 쥐는 힘 배분은 학습 단계(도메인 랜덤화, 토크 관측)에서 다루는 것이 맞다.</li>
+<li><strong>기록이 진단의 핵심이라는 결과는 그대로 쓸 만하다.</strong> 정책 실패를 분석할 때 가중치나 요약 지표보다 고장 전후의 상태·행동 궤적을 같이 남겨야 원인을 가를 수 있다. 우리 로그에 관절 목표, 측정값, 전류를 같은 시간축으로 남기는 이유가 된다.</li>
+</ul>
+<h2 id="내-생각">내 생각</h2>
+<h2 id="관련-논문">관련 논문</h2>
+<ul>
+<li>Oksanen (2026), 트랙터 조향 제어기 가중치 공간 프로그래밍: 실물 제어기에 같은 생각을 적용한 가장 가까운 선행 연구.</li>
+<li>RMA (Kumar et al., 2021): 상호작용 기록으로 적응하는 학습 기반 방식. EDIT 가 몸체 변화에서 약한 부분을 맡는 대안.</li>
+<li>Eureka / DrEureka (Ma et al., 2024): 언어 모델이 보상과 도메인 랜덤화를 설계한다. 가중치가 아니라 학습 설정을 고친다.</li>
+<li>Grasp to Act: 관절 토크만 보고 손 안 미끄러짐을 보정하는 RL 잔차 정책. 학습으로 하는 적응의 예.</li>
+</ul><div class="notes-editor" hidden data-path="content/papers/edit-llms-edit-robot-policies-in-weight-space/index.ko.md" data-notes data-pagefind-ignore data-astro-cid-krmc5xkp><button type="button" class="ne-open" data-astro-cid-krmc5xkp>내 생각 쓰기</button><form class="ne-form" hidden data-astro-cid-krmc5xkp><textarea rows="8" aria-label="내 생각 (markdown)" placeholder="markdown 으로 쓰기" data-astro-cid-krmc5xkp></textarea><div class="ne-actions" data-astro-cid-krmc5xkp><button type="submit" data-astro-cid-krmc5xkp>저장</button><button type="button" class="ne-delete" data-astro-cid-krmc5xkp>지우기</button><button type="button" class="ne-cancel" data-astro-cid-krmc5xkp>취소</button><span class="ne-status" role="status" data-astro-cid-krmc5xkp></span></div></form></div><div class="post-admin" hidden data-dir="content/papers/edit-llms-edit-robot-policies-in-weight-space" data-lang="ko" data-incoming="[]" data-relations="[]" data-pagefind-ignore data-astro-cid-krmc5xkp></div></div><nav class="toc" aria-labelledby="toc-h" data-pagefind-ignore data-astro-cid-krmc5xkp><h2 id="toc-h" data-astro-cid-krmc5xkp>목차</h2><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#tldr" data-astro-cid-krmc5xkp>TL;DR</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#문제-정의" data-astro-cid-krmc5xkp>문제 정의</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#핵심-아이디어" data-astro-cid-krmc5xkp>핵심 아이디어</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#방법론" data-astro-cid-krmc5xkp>방법론</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#figure-해설" data-astro-cid-krmc5xkp>Figure 해설</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#실험-결과" data-astro-cid-krmc5xkp>실험 결과</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#시뮬레이션-online-edit-시드-0-정책-48건" data-astro-cid-krmc5xkp>시뮬레이션 Online Edit (시드 0 정책, 48건)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#미세조정과-비교할-때-주의할-점" data-astro-cid-krmc5xkp>미세조정과 비교할 때 주의할 점</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#실물-go2-부록-l-표-13" data-astro-cid-krmc5xkp>실물 Go2 (부록 L, 표 13)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#한계" data-astro-cid-krmc5xkp>한계</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#비판적-검토" data-astro-cid-krmc5xkp>비판적 검토</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#강점" data-astro-cid-krmc5xkp>강점</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#약점의문" data-astro-cid-krmc5xkp>약점·의문</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#재현-가능성" data-astro-cid-krmc5xkp>재현 가능성</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#우리-작업과의-연결" data-astro-cid-krmc5xkp>우리 작업과의 연결</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#내-생각" data-astro-cid-krmc5xkp>내 생각</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#관련-논문" data-astro-cid-krmc5xkp>관련 논문</a></li></ol></nav></div></article><aside class="after wrap" data-pagefind-ignore data-astro-cid-krmc5xkp><section aria-labelledby="related-h" data-astro-cid-krmc5xkp><h2 id="related-h" data-astro-cid-krmc5xkp>같은 태그의 글</h2><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-14" data-astro-cid-gc2g3jd6>2026년 12월 14일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/learning-thermal-aware-locomotion-policies-for/" data-astro-cid-gc2g3jd6>Learning Thermal-Aware Locomotion Policies for an Electrically-Actuated Quadruped Robot</a></h3><p class="summary" data-astro-cid-gc2g3jd6>Unitree A1의 14노드 열 네트워크를 시뮬레이터에 넣고, 모터 온도를 관측으로 주며 Olaf식 CBF 보상(임계 근처에서 가열 속도 제한)으로 보행 정책을 학습한다. 3 kg 하중 실기에서 기준은 무릎 과열로 수 분 만에 멈췄고 제안 정책은 배터리 소진까지 약 27분 걸었다. 정책은 무릎을 펴고 몸을 높여 같은 지지력을 더 작은 토크로 냈다. 다만 열 보상은 55 °C 아래에서 사실상 꺼져 있어 늘 저토크인 걸음새로 보이며, 토크 페널티 대조와 반복 실기가 없다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/locomotion/" title="domain/robotics/locomotion" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>보행·이동</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/actuator-thermal-management/" title="domain/robotics/actuator-thermal-management" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>액추에이터 열 관리</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>시뮬레이션-실제 전이</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-14" data-astro-cid-gc2g3jd6>2026년 12월 14일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/olaf-bringing-an-animated-character-to/" data-astro-cid-gc2g3jd6>Olaf: Bringing an Animated Character to Life in the Physical World</a></h3><p class="summary" data-astro-cid-gc2g3jd6>디즈니 리서치의 걷는 올라프 로봇. 비대칭 다리와 링크로 기구를 의상 속에 숨겼고, 가는 목 모터의 과열을 막으려고 토크 제곱 1차 열 모델과 CBF 형태의 가열 속도 보상을 RL에 넣었다. 열 보상이 없으면 목 모터가 40초에 100 °C, 있으면 1시간 동안 약 77 °C로 평형을 이뤘다. 다만 비교는 &#39;열 보상 없음&#39; 하나뿐이고, 70 °C 아래 온도 잘림 때문에 저온에서의 토크 감소는 CBF로 설명되지 않는다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/humanoid/" title="domain/robotics/humanoid" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>휴머노이드</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/locomotion/" title="domain/robotics/locomotion" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>보행·이동</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/actuator-thermal-management/" title="domain/robotics/actuator-thermal-management" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>액추에이터 열 관리</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/mechanical-design/" title="method/mechanical-design" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>기구 설계</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>시뮬레이션-실제 전이</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/safety-filter/" title="method/safety-filter" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>안전 필터</span></a></li></ul></div></article><article class="row" data-type="dev" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>개발</span><time datetime="2026-12-21" data-astro-cid-gc2g3jd6>2026년 12월 21일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/dev/superdex-1-2-cpu-rl-training-and-soft-hands/" data-astro-cid-gc2g3jd6>SuperDex 1.2 정리: CPU 로 돌리는 RL 학습(Lab)과 부드러운 로봇 손</a></h3><p class="summary" data-astro-cid-gc2g3jd6>Meta 의 접촉 시뮬레이터 SuperDex 1.2 발표 글 정리. 파일로 정의하는 RL 환경 SuperDex Lab, GPU 대신 CPU C++ 스레드 풀로 도는 런타임(96코어 노드에서 초당 약 4만 제어 스텝), 잠자는 섬, 실물과 같은 제어기, Wuji 손의 부드러운 패드를 다루고, 주장과 근거를 나눠 우리 쥐기·전류 문제에 옮길 때의 판정 실험을 붙인다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/simulation/physics-simulation/" title="method/simulation/physics-simulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>시뮬레이션</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>물리 시뮬레이션</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>시뮬레이션-실제 전이</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/dexterous-hand/" title="domain/robotics/dexterous-hand" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 손</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/contact-mechanics/" title="method/contact-mechanics" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>접촉 역학</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-18" data-astro-cid-gc2g3jd6>2026년 12월 18일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/monocatch-learning-to-intercept-and-secure/" data-astro-cid-gc2g3jd6>MonoCatch: Learning to Intercept and Secure Thrown Objects with a Dexterous Hand</a></h3><p class="summary" data-astro-cid-gc2g3jd6>고정 RGB 카메라 한 대로 날아오는 물체를 로봇 손으로 받아 쥐고 바구니로 던진다. 학습한 깊이 사전값+중력 궤적 맞춤으로 만날 곳·때를 예측하고, 닿기 직전 손바닥 물러나기 보상과 손 정책에 팔의 현재 명령을 주는 다중 에이전트 RL을 쓴다. 시뮬레이션 잡기 79.55%(예측 제거 62.52%), 실기 88/120. 모든 변형이 99% 이상 닿아 차이는 닿은 뒤 쥐기에서 나지만, 물러나기의 상대 속도 감소는 2.5%뿐이고 실기에는 대조가 없다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/dexterous-hand/" title="domain/robotics/dexterous-hand" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 손</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>시뮬레이션-실제 전이</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/system-identification/" title="method/system-identification" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>시스템 식별</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/multiagent/" title="domain/multiagent" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>멀티에이전트 시스템</span></a></li></ul></div></article></section></aside></main><footer class="wrap" data-astro-cid-hkbrpulz><p class="site-footer" data-astro-cid-hkbrpulz>Tech Blog</p></footer><dialog class="search" aria-label="글 검색" data-unavailable="검색 색인은 사이트를 빌드할 때 만들어집니다. npm run build 후 npm run preview 에서 확인하세요." data-astro-cid-ac66eqjo><div class="search-head" data-astro-cid-ac66eqjo><h2 data-astro-cid-ac66eqjo>글 검색</h2><button type="button" class="close" data-search-close data-astro-cid-ac66eqjo>닫기</button></div><div id="pagefind" class="search-body" data-astro-cid-ac66eqjo></div></dialog><script type="module">var e=document.querySelector(`dialog.search`),t=e.querySelector(`#pagefind`),n=!1;async function r(){if(!n){n=!0;try{let e=document.createElement(`link`);e.rel=`stylesheet`,e.href=`/pagefind/pagefind-ui.css`,document.head.append(e),await new Promise((e,t)=>{let n=document.createElement(`script`);n.src=`/pagefind/pagefind-ui.js`,n.onload=()=>e(),n.onerror=()=>t(Error(`pagefind missing`)),document.head.append(n)}),new PagefindUI({element:t,showSubResults:!0,showImages:!1,autofocus:!0})}catch{t.textContent=e.dataset.unavailable??``}}}function i(){e.showModal(),r(),t.querySelector(`input`)?.focus()}document.querySelectorAll(`[data-search-open]`).forEach(e=>e.addEventListener(`click`,i)),e.querySelector(`[data-search-close]`).addEventListener(`click`,()=>e.close()),e.addEventListener(`click`,t=>{t.target===e&&e.close()}),document.addEventListener(`keydown`,t=>{let n=t.target.tagName;e.open||n===`INPUT`||n===`TEXTAREA`||(t.key===`/`||(t.metaKey||t.ctrlKey)&&t.key.toLowerCase()===`k`)&&(t.preventDefault(),i())});</script></body></html><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_0_lang.C9cTWiA5.js"></script><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_1_lang.BhCYdHk-.js"></script>
