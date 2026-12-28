@@ -1,0 +1,209 @@
+<!DOCTYPE html><html lang="ko" data-astro-cid-hkbrpulz><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FastWhirl: Accelerating and Stabilizing Policy Learning for In-Hand Manipulation | Tech Blog</title><meta name="description" content="미분 가능한 손-물체 월드 모델로 손안 재배치 정책을 학습한다. 물체 표면 기준 접촉 특징과 스텝별 그래디언트 자르기로 접촉 전환의 그래디언트 폭발을 막고, 월드 모델 두 개 중 낮은 수익에 무게를 둔다. 관절 각도와 모터 전류를 함께 맞추는 식별(DICE)로 실물에 옮긴다. RTX 5090 한 장으로 물체 10개 3.09시간, 실물 처음 본 물체 9개 94.4% 성공이다. 다만 시뮬 기준선이 거의 학습되지 않았고, 실물 비교군과 DICE 효과의 실물 검증이 없다."><meta property="og:title" content="FastWhirl: Accelerating and Stabilizing Policy Learning for In-Hand Manipulation"><meta property="og:description" content="미분 가능한 손-물체 월드 모델로 손안 재배치 정책을 학습한다. 물체 표면 기준 접촉 특징과 스텝별 그래디언트 자르기로 접촉 전환의 그래디언트 폭발을 막고, 월드 모델 두 개 중 낮은 수익에 무게를 둔다. 관절 각도와 모터 전류를 함께 맞추는 식별(DICE)로 실물에 옮긴다. RTX 5090 한 장으로 물체 10개 3.09시간, 실물 처음 본 물체 9개 94.4% 성공이다. 다만 시뮬 기준선이 거의 학습되지 않았고, 실물 비교군과 DICE 효과의 실물 검증이 없다."><meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e131b" media="(prefers-color-scheme: dark)"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" hreflang="en" href="/en/papers/fastwhirl-accelerating-and-stabilizing-policy-learning/"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap"><script>
+      // 깜빡임 방지: 렌더 전에 테마 결정 (저장값 > 시스템 설정)
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {}
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script><link rel="stylesheet" href="/_astro/Base.BJamWqg3.css"><style>.tagpath[data-astro-cid-jjfiepte]{font-size:var(--step--1);color:var(--ink-3);flex-wrap:wrap;align-items:baseline;gap:0 .3em;line-height:1.6;text-decoration:none;display:inline-flex}.leaf[data-astro-cid-jjfiepte]{color:var(--ink-2);font-weight:500}.sep[data-astro-cid-jjfiepte]{opacity:.55}.tagpath[data-astro-cid-jjfiepte]:hover .leaf[data-astro-cid-jjfiepte]{color:var(--ink);text-underline-offset:.2em;text-decoration:underline}.row[data-astro-cid-gc2g3jd6]{border-top:1px solid var(--rule);grid-template-columns:8.5rem 1fr;gap:.25rem 1.5rem;padding-block:1.6rem;display:grid}.meta[data-astro-cid-gc2g3jd6]{font-size:var(--step--1);color:var(--ink-3);font-variant-numeric:tabular-nums;flex-direction:column;gap:.15rem;padding-top:.3rem;display:flex}.type[data-astro-cid-gc2g3jd6]{color:var(--type);align-items:center;gap:.45rem;font-weight:600;display:inline-flex}.type[data-astro-cid-gc2g3jd6]:before{content:"";background:var(--type);border-radius:2px;width:.5rem;height:.5rem}.pending[data-astro-cid-gc2g3jd6]{color:var(--ink-3);align-self:flex-start;font-size:.75rem}.draft[data-astro-cid-gc2g3jd6]{border:1px dashed var(--rule-strong);border-radius:4px;align-self:flex-start;margin-top:.3rem;padding:0 .4rem;font-size:.75rem}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-2);margin:0;font-weight:600;line-height:1.35}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]{background-image:linear-gradient(var(--type), var(--type));background-position:0 100%;background-repeat:no-repeat;background-size:0 2px;text-decoration:none;transition:background-size .2s}.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:hover,.title[data-astro-cid-gc2g3jd6] a[data-astro-cid-gc2g3jd6]:focus-visible{background-size:100% 2px}.summary[data-astro-cid-gc2g3jd6]{max-width:62ch;color:var(--ink-2);margin:.45rem 0 0}.tags[data-astro-cid-gc2g3jd6]{flex-wrap:wrap;gap:.1rem 1.1rem;margin:.6rem 0 0;padding:0;list-style:none;display:flex}@media (width<=640px){.row[data-astro-cid-gc2g3jd6]{grid-template-columns:1fr;padding-block:1.25rem}.meta[data-astro-cid-gc2g3jd6]{flex-flow:wrap;gap:.75rem;padding-top:0}.draft[data-astro-cid-gc2g3jd6]{margin-top:0}.title[data-astro-cid-gc2g3jd6]{font-size:var(--step-1)}}
+</style><link rel="stylesheet" href="/_astro/_slug_.y0bcMRw3.css"></head><body data-astro-cid-hkbrpulz><a class="skip" href="#main" data-astro-cid-hkbrpulz>본문 바로가기</a><header class="site-header wrap" data-astro-cid-nen7h5rs><a class="wordmark" href="/ko/" translate="no" data-astro-cid-nen7h5rs>Tech Blog</a><nav class="nav" aria-label="주 메뉴" data-astro-cid-nen7h5rs><ul data-astro-cid-nen7h5rs><li data-type="paper" data-astro-cid-nen7h5rs><a href="/ko/papers/" aria-current="page" data-astro-cid-nen7h5rs>논문</a></li><li data-type="study" data-astro-cid-nen7h5rs><a href="/ko/study/" data-astro-cid-nen7h5rs>공부</a></li><li data-type="dev" data-astro-cid-nen7h5rs><a href="/ko/dev/" data-astro-cid-nen7h5rs>개발</a></li><li data-type="clip" data-astro-cid-nen7h5rs><a href="/ko/clips/" data-astro-cid-nen7h5rs>클립</a></li><li data-astro-cid-nen7h5rs><a href="/ko/graph/" data-astro-cid-nen7h5rs>그래프</a></li><li data-astro-cid-nen7h5rs><a href="/ko/tags/" data-astro-cid-nen7h5rs>태그</a></li></ul></nav><div class="tools" data-astro-cid-nen7h5rs><button class="icon-btn" type="button" data-search-open aria-label="검색" aria-keyshortcuts="/" data-astro-cid-nen7h5rs><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg></button><a class="lang" href="/en/papers/fastwhirl-accelerating-and-stabilizing-policy-learning/" hreflang="en" aria-label="영어로 보기" data-astro-cid-nen7h5rs>English</a><button class="icon-btn" type="button" data-theme-toggle data-label-light="라이트 모드로 전환" data-label-dark="다크 모드로 전환" aria-label="다크 모드로 전환" data-astro-cid-nen7h5rs><svg class="sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8" data-astro-cid-nen7h5rs></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" data-astro-cid-nen7h5rs></path></svg><svg class="moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-astro-cid-nen7h5rs><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" data-astro-cid-nen7h5rs></path></svg></button></div></header><script type="module">var e=document.querySelector(`[data-theme-toggle]`),t=document.documentElement,n=()=>{let n=t.dataset.theme===`dark`;document.querySelectorAll(`meta[name="theme-color"]`).forEach(e=>{e.setAttribute(`content`,n?`#0e131b`:`#f4f6f9`),e.removeAttribute(`media`)}),e.setAttribute(`aria-label`,(n?e.dataset.labelLight:e.dataset.labelDark)??``),e.setAttribute(`aria-pressed`,String(n))};n(),e.addEventListener(`click`,()=>{t.dataset.theme=t.dataset.theme===`dark`?`light`:`dark`;try{localStorage.setItem(`theme`,t.dataset.theme)}catch{}n()});</script><main id="main" data-astro-cid-hkbrpulz><article class="post wrap" data-type="paper" data-pagefind-body data-astro-cid-krmc5xkp><header class="head" data-astro-cid-krmc5xkp><div class="meta" data-astro-cid-krmc5xkp><a class="type" href="/ko/papers/" data-pagefind-ignore data-astro-cid-krmc5xkp>논문</a><time datetime="2026-12-28" data-astro-cid-krmc5xkp>2026년 12월 28일</time><span class="pending" data-astro-cid-krmc5xkp>AI 정리, 검수 전</span></div><h1 data-astro-cid-krmc5xkp>FastWhirl: Accelerating and Stabilizing Policy Learning for In-Hand Manipulation</h1><p class="summary" data-astro-cid-krmc5xkp>미분 가능한 손-물체 월드 모델로 손안 재배치 정책을 학습한다. 물체 표면 기준 접촉 특징과 스텝별 그래디언트 자르기로 접촉 전환의 그래디언트 폭발을 막고, 월드 모델 두 개 중 낮은 수익에 무게를 둔다. 관절 각도와 모터 전류를 함께 맞추는 식별(DICE)로 실물에 옮긴다. RTX 5090 한 장으로 물체 10개 3.09시간, 실물 처음 본 물체 9개 94.4% 성공이다. 다만 시뮬 기준선이 거의 학습되지 않았고, 실물 비교군과 DICE 효과의 실물 검증이 없다.</p><dl class="source" data-astro-cid-krmc5xkp><dd class="byline" data-astro-cid-krmc5xkp>Jiaju Yin, Ke Zhang, Jie Tan, Lixin Xu, Renjing Xu, arXiv, 2026</dd><dt data-astro-cid-krmc5xkp>원문</dt><dd data-astro-cid-krmc5xkp><a href="https://arxiv.org/abs/2612.39492" rel="noopener" data-astro-cid-krmc5xkp>arXiv 2612.39492</a></dd><dd data-astro-cid-krmc5xkp><a href="https://doi.org/10.48550/arXiv.2612.39492" rel="noopener" data-astro-cid-krmc5xkp>DOI 10.48550/arXiv.2612.39492</a></dd></dl><ul class="tags" data-pagefind-ignore data-astro-cid-krmc5xkp><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/domain/robotics/in-hand-manipulation/" title="domain/robotics/in-hand-manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>분야</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>손안 조작</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/domain/robotics/dexterous-hand/" title="domain/robotics/dexterous-hand" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>분야</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 손</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/task/object-rotation/" title="task/object-rotation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>태스크</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>물체 회전</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/method/world-model/" title="method/world-model" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>방법론</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>월드 모델</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/method/system-identification/" title="method/system-identification" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>방법론</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>시스템 식별</span></a></li><li data-astro-cid-krmc5xkp><a class="tagpath" href="/ko/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>방법론</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>시뮬레이션-실제 전이</span></a></li></ul><div class="tags-editor" hidden data-dir="content/papers/fastwhirl-accelerating-and-stabilizing-policy-learning" data-pagefind-ignore data-astro-cid-krmc5xkp></div></header><div class="columns" data-astro-cid-krmc5xkp><div class="prose" data-astro-cid-krmc5xkp><p class="note" data-astro-cid-krmc5xkp>이 글은 로컬 LLM이 원문을 읽고 정리했으며 아직 사람이 검수하지 않았습니다. 수치나 주장은 원문으로 확인하세요.</p><details class="toc-inline" data-pagefind-ignore data-astro-cid-krmc5xkp><summary data-astro-cid-krmc5xkp>목차</summary><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#tldr" data-astro-cid-krmc5xkp>TL;DR</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#문제-정의" data-astro-cid-krmc5xkp>문제 정의</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#핵심-아이디어" data-astro-cid-krmc5xkp>핵심 아이디어</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#방법론" data-astro-cid-krmc5xkp>방법론</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#figure-해설" data-astro-cid-krmc5xkp>Figure 해설</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#실험-결과" data-astro-cid-krmc5xkp>실험 결과</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#학습-시간-시뮬-rtx-5090-한-장" data-astro-cid-krmc5xkp>학습 시간 (시뮬, RTX 5090 한 장)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#다중-물체-시뮬-표-ii" data-astro-cid-krmc5xkp>다중 물체 (시뮬, 표 II)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#소거-처음-본-15개-표-iii" data-astro-cid-krmc5xkp>소거 (처음 본 15개, 표 III)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#시스템-식별-표-v-처음-보는-명령-시퀀스" data-astro-cid-krmc5xkp>시스템 식별 (표 V, 처음 보는 명령 시퀀스)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#실물-표-vi-물체-9개--20번" data-astro-cid-krmc5xkp>실물 (표 VI, 물체 9개 × 20번)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#한계" data-astro-cid-krmc5xkp>한계</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#비판적-검토" data-astro-cid-krmc5xkp>비판적 검토</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#강점" data-astro-cid-krmc5xkp>강점</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#약점의문" data-astro-cid-krmc5xkp>약점·의문</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#재현-가능성" data-astro-cid-krmc5xkp>재현 가능성</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#우리-작업과의-연결" data-astro-cid-krmc5xkp>우리 작업과의 연결</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#내-생각" data-astro-cid-krmc5xkp>내 생각</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#관련-논문" data-astro-cid-krmc5xkp>관련 논문</a></li></ol></details><h2 id="tldr">TL;DR</h2>
+<ul>
+<li>21자유도 로봇 손(BrainCo Revo3)의 손안 물체 재배치 정책을 <strong>미분 가능한 손-물체 월드 모델로 빠르게 학습</strong>한다. 손가락 명령이 몇 스텝 뒤 물체 운동과 보상에 어떻게 이어지는지를 모델을 통해 역전파한다.</li>
+<li>접촉이 붙었다 떨어질 때 그래디언트가 폭발하는 문제는 두 가지로 막는다.
+<ul>
+<li>손가락 점의 위치와 속도를 매 예측 스텝마다 물체 표면 기준으로 다시 계산한다.</li>
+<li>스텝마다 그래디언트를 자른다.</li>
+</ul>
+</li>
+<li>처음 보는 물체로 일반화하려고 <strong>월드 모델 두 개</strong>로 같은 정책을 굴리고, 더 낮게 나온 수익에 무게를 둔다(Twin-MinG). 한 모델이 미끄러짐을 놓쳐 낙관하는 것을 막기 위해서다.</li>
+<li>실물 이전을 위해 **모터 전류까지 맞추는 시스템 식별(DICE)**을 쓴다. 관절 각도만 맞추면 모터 토크 과대와 마찰 과대가 서로 상쇄될 수 있기 때문이다.</li>
+<li><strong>결과:</strong>
+<ul>
+<li>시뮬, RTX 5090 한 장 기준으로 구 하나는 28.7분, 물체 10개는 평균 3.09시간 만에 목표 성공률 90%에 도달했다.</li>
+<li>실물에서는 처음 보는 물체 9개로 180번 중 170번(94.4%) 성공했다.</li>
+<li>다만 <strong>실물에서는 다른 방법과 비교하지 않았고</strong>, 시뮬 기준선들이 비정상적으로 약하다.</li>
+</ul>
+</li>
+</ul>
+<h2 id="문제-정의">문제 정의</h2>
+<p>손안 재배치를 모델 프리 강화학습으로 배우면 비싸다. 저자들이 인용한 수치로, DeXtreme 는 A40 8장으로 2.5일, ViserDex 는 RTX 4090 한 장으로 선생 26시간에 증류 16시간이 걸렸다. 미분 가능한 월드 모델(SuperMimic 방식)로 학습을 빠르게 할 수 있지만, 손가락 여러 개가 접촉을 바꾸는 손안 조작에서는 그래디언트가 튀어 학습이 멈췄다고 한다.</p>
+<h2 id="핵심-아이디어">핵심 아이디어</h2>
+<ul>
+<li><strong>물체 기준 좌표로 접촉 특징을 다시 만든다.</strong> 손 점 30개(링크 21, 손끝 5, 손바닥 4)마다 다음을 계산한다.
+<ul>
+<li>물체 좌표계에서의 위치 p_k</li>
+<li>표면 속도를 뺀 상대 속도 w_k (손끝이 표면과 같이 움직이면 0)</li>
+<li>볼록 껍질까지의 부호 있는 거리 d_k와 그 면의 법선</li>
+<li>같은 손가락 동작이 “틈 닫기”, “면 누르기”, “모서리 따라 미끄러지기” 중 무엇인지 구분하게 하려는 것이다.</li>
+</ul>
+</li>
+<li><strong>스텝별 그래디언트 자르기:</strong> 상태 그래디언트를 배치의 90번째 백분위수의 3배로 자른다.</li>
+<li><strong>Twin-MinG:</strong> 독립적으로 초기화한 월드 모델 두 개가 같은 grasp에서 각자 닫힌 루프로 정책을 굴린다. 목적함수는 J = ½(G₁+G₂) − β|G₁−G₂| 다. β = 0.5 이면 min(G₁, G₂)와 거의 같다. 매 스텝 최솟값을 고르지 않고 각 가지가 회복할 기회를 준 뒤 수익을 비교한다.</li>
+<li><strong>DICE:</strong> 관절 각도와 모터 상전류를 함께 맞춰 구동 토크와 마찰 손실을 분리한다. 모델은 τ_m = K_t ρ(q) I − τ_loss 이고, ρ(q)는 자세에 따른 기계적 지렛대비다.
+<ul>
+<li>엄지 뿌리의 두 관절은 모터 두 개가 함께 구동한다(q_m = T q_j). 그래서 ‖τ_j‖₁ ≤ 2τ_max 이다. <strong>한 관절에 토크를 쓰면 다른 관절이 낼 수 있는 토크가 줄어든다.</strong></li>
+</ul>
+</li>
+</ul>
+<h2 id="방법론">방법론</h2>
+<ul>
+<li><strong>과제:</strong> x, y 축 각도를 [−π, π]에서 뽑아 목표 자세를 만든다. 목표를 유지하면 grasp 리셋 없이 다음 목표로 넘어간다. 20초, 목표 50개, 또는 떨어뜨리면 끝난다.</li>
+<li><strong>정책 입력:</strong> 관절 상태, 최근 행동, 추정 물체 자세, 목표, 오차, 남은 시간이다. 시뮬 상태와 물리 파라미터는 월드 모델과 크리틱만 본다. 그래서 선생-학생 증류가 없다.</li>
+<li><strong>행동:</strong> 기준 자세에서 최대 0.5 rad 오프셋, 직전 명령과 평균, 20 Hz 다.</li>
+<li><strong>보상:</strong> r = Δt(e+0.1)⁻¹ + w_hold·b − C 다. C 는 관절 속도, 기준 자세 이탈, 행동 크기, 행동 1·2차 차분 벌점이다. 토크나 전류 항은 없다.</li>
+<li><strong>월드 모델:</strong> 57차원 상태(관절, 물체 자세·속도)의 증분을 MLP 로 예측한다. 입력은 PD 추종 오차, 위 접촉 특징, 물체 크기와 물성 맥락이다.</li>
+<li><strong>시뮬:</strong> Isaac Lab + Newton MJWarp, 120 Hz, 환경 1,500개 안팎이다.</li>
+</ul>
+<h2 id="figure-해설">Figure 해설</h2>
+<p><img alt="그림 1 (원 논문 그림 1) | 월드 모델 두 개(Twin-MinG), 물체 표면 기준 국소 접촉 기하, RTX 5090 한 장으로 구 학습 28.7분, 실물 시험 물체 9개." loading="lazy" decoding="async" width="1480" height="435" src="/_astro/fig-1.CgYbek2Z_M8cTX.webp"></p>
+<p><em>그림 1 (원 논문 그림 1) | 월드 모델 두 개(Twin-MinG), 물체 표면 기준 국소 접촉 기하, RTX 5090 한 장으로 구 학습 28.7분, 실물 시험 물체 9개. (출처: 원 논문)</em></p>
+<p>왼쪽은 월드 모델 두 개가 낸 수익 G₁, G₂를 Twin-MinG 로 합쳐 정책을 학습하는 모습이다. 가운데는 손가락 점과 물체 표면 사이의 거리와 상대 속도(국소 접촉 기하)다. 오른쪽은 구 학습 곡선으로, 28.7분에 성공률 90%다. 아래는 실물 시험 물체 9개다.</p>
+<p><img alt="그림 2 (원 논문 그림 2) | 전체 구조: 관측 이력 → 정책 → 관절 목표. 학습 때만 월드 모델 두 개가 미래를 예측하고 두 수익의 차이에 벌점을 준다." loading="lazy" decoding="async" width="1480" height="535" src="/_astro/fig-2.B1aqfGkn_1j0jgS.webp"></p>
+<p><em>그림 2 (원 논문 그림 2) | 전체 구조: 관측 이력 → 정책 → 관절 목표. 학습 때만 월드 모델 두 개가 미래를 예측하고 두 수익의 차이에 벌점을 준다. (출처: 원 논문)</em></p>
+<p>정책은 관절 상태, 이전 행동, 추정 자세, 목표 자세의 n스텝 이력을 받아 관절 목표를 낸다. 학습 때만 월드 모델 f₁, f₂가 미래를 예측하고, 두 수익의 차이에 벌점을 준다. 시험 때는 월드 모델 없이 정책만 쓴다.</p>
+<p><img alt="그림 3 (원 논문 그림 6, 7) | DICE 시스템 식별: 결합된 엄지 뿌리 관절의 각도 재현, 검지 각도와 상전류 재현, 다섯 손가락 오차 표." loading="lazy" decoding="async" width="1480" height="415" src="/_astro/fig-3.Bshn3Goe_Z1g3Ajb.webp"></p>
+<p><em>그림 3 (원 논문 그림 6, 7) | DICE 시스템 식별: 결합된 엄지 뿌리 관절의 각도 재현, 검지 각도와 상전류 재현, 다섯 손가락 오차 표. (출처: 원 논문)</em></p>
+<p>DICE 시스템 식별 결과다. 왼쪽은 결합된 엄지 뿌리 두 관절(CMP, CMR)의 실측과 예측으로, 검정이 실측, 파랑이 DICE, 주황 점선이 PACE 다. 오른쪽은 검지 MCP 각도와 상전류 재현, 그리고 다섯 손가락 전체의 오차 표다.</p>
+<h2 id="실험-결과">실험 결과</h2>
+<h3 id="학습-시간-시뮬-rtx-5090-한-장">학습 시간 (시뮬, RTX 5090 한 장)</h3>
+<ul>
+<li>구(65 mm): 28.7분에 학습 창 성공률 P = 90.14%. 저자 주석상 이 시점의 별도 평가는 하지 않았다.</li>
+<li>물체 10개: 평균 4,622 반복, 3.09시간(시드 3개, 2.86–3.45시간)</li>
+<li>구 체크포인트 비교(표 I, 학습 예산이 서로 다름): FastWhirl 23.4분에 SR≥1 58.43%, SuperMimic 방식 147.6분에 17.89%, PPO+DAgger 약 437분에 10.61%</li>
+</ul>
+<h3 id="다중-물체-시뮬-표-ii">다중 물체 (시뮬, 표 II)</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>방법</th><th>스텝</th><th>학습 물체 P / SR≥3 / 목표당 낙하</th><th>처음 본 15개 P / SR≥3 / 목표당 낙하</th></tr></thead><tbody><tr><td>PPO + DAgger</td><td>270M</td><td>0.68 / 0.00 / 0.04</td><td>0.33 / 0.00 / 0.02</td></tr><tr><td>SuperMimic 방식</td><td>60M</td><td>4.41 / 0.60 / 0.05</td><td>2.07 / 0.09 / 0.02</td></tr><tr><td>PPO + ADR (선생)</td><td>394M</td><td>22.99 / 0.39 / 0.94</td><td>11.74 / 0.09 / 0.46</td></tr><tr><td>FastWhirl</td><td>48M</td><td><strong>97.22 / 78.81 / 35.61</strong></td><td><strong>95.71 / 70.90 / 24.15</strong></td></tr></tbody></table>
+<p>(“목표당 낙하”는 원문 G/D, 낙하 한 번당 완료한 목표 수다.)</p>
+<h3 id="소거-처음-본-15개-표-iii">소거 (처음 본 15개, 표 III)</h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table><thead><tr><th>변형</th><th>SR≥3</th><th>SR≥5</th><th>낙하율</th><th>G/D</th></tr></thead><tbody><tr><td>국소 기하 없음</td><td>62.9</td><td>52.8</td><td>5.44</td><td>17.26</td></tr><tr><td>그래디언트 처리 없음</td><td>49.1</td><td>27.1</td><td>8.99</td><td>9.83</td></tr><tr><td>월드 모델 하나</td><td>64.1</td><td>55.8</td><td>5.25</td><td>17.94</td></tr><tr><td>FastWhirl</td><td><strong>70.9</strong></td><td><strong>61.9</strong></td><td><strong>3.96</strong></td><td><strong>24.15</strong></td></tr></tbody></table>
+<h3 id="시스템-식별-표-v-처음-보는-명령-시퀀스">시스템 식별 (표 V, 처음 보는 명령 시퀀스)</h3>
+<ul>
+<li>결합 엄지 뿌리 각도 RMSE: PACE 1.533° → DICE 0.968° (36.9% 감소)</li>
+<li>광대역 명령 각도 RMSE: 1.105° → 1.034° (6.4%)</li>
+<li>상전류 RMSE: 186.3 → 110.1 mA (40.9%)</li>
+<li>예외도 있다. 검지 MCP 는 전류 오차가 174 → 112 mA 로 줄었지만, 각도 오차는 1.15° → 1.24° 로 늘었다.</li>
+</ul>
+<h3 id="실물-표-vi-물체-9개--20번">실물 (표 VI, 물체 9개 × 20번)</h3>
+<ul>
+<li>기준: 20초 안에 목표 3개를 연달아 맞추고 떨어뜨리지 않기. 오차 0.15 rad 이하, 각속도 0.5 rad/s 이하를 0.5초 유지해야 한다.</li>
+<li>결과: 170/180 (94.4%) 성공이다. 지구본, 12면체 주사위, 토끼는 20/20, 호두와 거북이는 17/20 이다.</li>
+</ul>
+<h2 id="한계">한계</h2>
+<ul>
+<li>저자 기술: 촉각이 없어 미끄러짐을 직접 느끼지 못한다. 스마트폰이나 자 같은 얇고 납작한 물체는 어렵다.</li>
+<li>시뮬에서도 우유팩(SR≥3 12.6%)과 높이 37 mm 거북이(9.2%)는 낮다.</li>
+</ul>
+<h2 id="비판적-검토">비판적 검토</h2>
+<h3 id="강점">강점</h3>
+<ul>
+<li><strong>소거가 주장과 맞는다.</strong> 세 구성 요소를 하나씩 빼면 처음 본 물체 성능이 모두 떨어진다. 그래디언트 처리를 빼면 연속 5개 성공률이 61.9%에서 27.1%로 떨어진다. 그래디언트 폭발이 실제 병목이었다는 주장을 지지한다 (근거: 표 III, 그림 4c).</li>
+<li><strong>시스템 식별을 각도만이 아니라 전류로도 검증했다.</strong> “각도는 맞지만 토크와 마찰이 같이 틀린” 모델을 걸러 내는 올바른 검사다 (근거: 표 V).</li>
+<li>코드를 공개했다고 밝혔다.</li>
+</ul>
+<h3 id="약점의문">약점·의문</h3>
+<ul>
+<li><strong>시뮬 기준선이 비정상적으로 약하다.</strong> PPO+ADR 선생도 학습 물체 성공률이 22.99%, SR≥3 0.39%다. DeXtreme 와 ViserDex 원 논문은 같은 방식으로 실물 재배치에 성공했다고 보고한다(원 논문 수치는 이 글에서 확인하지 않았다). 0.5초 유지 기준이 기준선에 특히 불리했을 수 있고(1스텝 기준으로는 57.61%), 이 손과 이 과제에 맞게 튜닝이 충분했는지도 알 수 없다. 기준선은 모두 “~방식” 재구현이다. 그래서 <strong>“수십 배 낫다”보다는 “이 설정에서 기준선이 거의 학습되지 않았다”가 정확한 표현</strong>이다 (해석, 근거: 표 II).</li>
+<li><strong>실물에 비교 대상이 없다.</strong> 94.4%는 FastWhirl 하나의 수치다. 실물에서 기준선과도, “DICE 없이 PACE 로 식별한 시뮬에서 학습한 정책”과도 비교하지 않았다. <strong>DICE 가 실물 성공률을 실제로 올렸는지는 보이지 않았다.</strong> 보인 건 재현 오차가 줄었다는 것까지다.</li>
+<li><strong>시뮬과 실물 수치가 서로 맞지 않는다.</strong> 같은 거북이가 시뮬 SR≥3 9.2%, 실물 85% 다. 지구본도 73.8% 대 100% 다. 저자는 허용 오차 차이(시뮬 0.10 rad, 실물 0.15 rad)를 들어 직접 비교할 수 없다고 한다. 하지만 이 정도 차이면 <strong>실물 기준이 훨씬 느슨하다</strong>는 뜻이고, 94.4%는 그만큼 쉬운 기준에서 나온 수치다 (해석).</li>
+<li><strong>실물 물체 자세를 어떻게 얻는지 본문에 없다.</strong> 정책 입력에 추정 자세가 들어가는데, 카메라인지 모션 캡처인지 설명이 없다. 실물 결과를 재현하거나 평가할 때 핵심 정보다.</li>
+<li><strong>“28.7분”은 학습 중 이동 평균 지표다.</strong> 그 시점의 고정 체크포인트를 평가한 값이 아니라고 저자가 밝힌다.</li>
+</ul>
+<h3 id="재현-가능성">재현 가능성</h3>
+<p>코드와 프로젝트 페이지가 공개돼 있다고 한다. 하이퍼파라미터 일부는 본문에 있고, 월드 모델 구조와 손실은 비교적 자세하다. Revo3 손과 실물 자세 추정 방법이 재현의 걸림돌이다.</p>
+<h3 id="우리-작업과의-연결">우리 작업과의 연결</h3>
+<ul>
+<li><strong>DICE 의 문제의식은 우리 두 번째 축(전류, 발열, 토크)에 바로 쓸 수 있다.</strong> 관절 각도만 맞춘 시뮬에서는 토크 과대와 마찰 과대가 상쇄돼도 각도가 맞는다. 그러면 <strong>시뮬의 전류나 토크 예측은 믿을 수 없다.</strong> 이 상태에서 전류나 발열 벌점을 보상에 넣으면, 정책은 실제와 다른 전류를 줄이도록 학습된다 (추론).
+<ul>
+<li><strong>판정 실험:</strong> 우리 손 모델을 (a) 각도만, (b) 각도+전류로 식별한다. 그다음 엄지로 피펫을 누른 채 유지하는 동작을 재생해 시뮬과 실측 전류를 비교한다. (a)의 유지 전류 오차가 (b)보다 뚜렷하게 크면, 전류 벌점 RL 전에 전류 기반 식별이 먼저다. 차이가 작으면 각도 식별로 충분하다.</li>
+</ul>
+</li>
+<li><strong>결합 엄지 관절의 토크 한계(‖τ_j‖₁ ≤ 2τ_max)는 피펫 누르기에 직접 관련된다.</strong> 우리 손의 엄지가 결합 구동이라면, 누르는 방향에 따라 모터 하나에 하중이 몰린다. 그러면 같은 누르는 힘에서도 한 모터만 먼저 과열될 수 있다. 엄지 자세를 바꿔 하중을 두 모터에 나누는 것이 발열을 줄이는 수단이 될 수 있다 (추론, 우리 손 구조 확인 필요).</li>
+<li><strong>보상에 토크·전류 항이 없다.</strong> FastWhirl 정책이 얼마나 힘을 쓰는지는 알 수 없다. 빠른 학습(3시간)은 우리 쪽에서 보상 항을 바꿔 가며 여러 번 실험하기에 유리하다. 하지만 월드 모델이 전류까지 예측하지는 않는다. 전류 벌점을 그래디언트로 전하려면 상태에 전류나 토크를 넣어야 한다.</li>
+</ul>
+<h2 id="내-생각">내 생각</h2>
+<h2 id="관련-논문">관련 논문</h2>
+<ul>
+<li>ViserDex (Bhardwaj et al., RSS 2026): 선생-학생과 3D 가우시안 렌더링으로 시각 기반 재배치. 이 논문의 주된 시간 비교 대상이다.</li>
+<li>SuperMimic (Liao et al., CoRL 2026): 휴머노이드 전신 제어용 미분 가능한 월드 모델. FastWhirl 의 출발점이다.</li>
+<li>DeXtreme (Handa et al., ICRA 2023): ADR 로 큐브 재배치 시뮬-실물 이전.</li>
+<li>REVEAL (같은 저자): 시각 에이전트가 다음 시점을 고르는 동안 물체를 안정하게 쥔다.</li>
+<li>ViTacDex: 손끝 촉각과 시각을 합친 재배치. FastWhirl 이 한계로 든 “촉각 없음”을 다룬다.</li>
+</ul><div class="notes-editor" hidden data-path="content/papers/fastwhirl-accelerating-and-stabilizing-policy-learning/index.ko.md" data-notes data-pagefind-ignore data-astro-cid-krmc5xkp><button type="button" class="ne-open" data-astro-cid-krmc5xkp>내 생각 쓰기</button><form class="ne-form" hidden data-astro-cid-krmc5xkp><textarea rows="8" aria-label="내 생각 (markdown)" placeholder="markdown 으로 쓰기" data-astro-cid-krmc5xkp></textarea><div class="ne-actions" data-astro-cid-krmc5xkp><button type="submit" data-astro-cid-krmc5xkp>저장</button><button type="button" class="ne-delete" data-astro-cid-krmc5xkp>지우기</button><button type="button" class="ne-cancel" data-astro-cid-krmc5xkp>취소</button><span class="ne-status" role="status" data-astro-cid-krmc5xkp></span></div></form></div><div class="post-admin" hidden data-dir="content/papers/fastwhirl-accelerating-and-stabilizing-policy-learning" data-lang="ko" data-incoming="[]" data-relations="[]" data-pagefind-ignore data-astro-cid-krmc5xkp></div></div><nav class="toc" aria-labelledby="toc-h" data-pagefind-ignore data-astro-cid-krmc5xkp><h2 id="toc-h" data-astro-cid-krmc5xkp>목차</h2><ol data-astro-cid-krmc5xkp><li class="d2" data-astro-cid-krmc5xkp><a href="#tldr" data-astro-cid-krmc5xkp>TL;DR</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#문제-정의" data-astro-cid-krmc5xkp>문제 정의</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#핵심-아이디어" data-astro-cid-krmc5xkp>핵심 아이디어</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#방법론" data-astro-cid-krmc5xkp>방법론</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#figure-해설" data-astro-cid-krmc5xkp>Figure 해설</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#실험-결과" data-astro-cid-krmc5xkp>실험 결과</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#학습-시간-시뮬-rtx-5090-한-장" data-astro-cid-krmc5xkp>학습 시간 (시뮬, RTX 5090 한 장)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#다중-물체-시뮬-표-ii" data-astro-cid-krmc5xkp>다중 물체 (시뮬, 표 II)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#소거-처음-본-15개-표-iii" data-astro-cid-krmc5xkp>소거 (처음 본 15개, 표 III)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#시스템-식별-표-v-처음-보는-명령-시퀀스" data-astro-cid-krmc5xkp>시스템 식별 (표 V, 처음 보는 명령 시퀀스)</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#실물-표-vi-물체-9개--20번" data-astro-cid-krmc5xkp>실물 (표 VI, 물체 9개 × 20번)</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#한계" data-astro-cid-krmc5xkp>한계</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#비판적-검토" data-astro-cid-krmc5xkp>비판적 검토</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#강점" data-astro-cid-krmc5xkp>강점</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#약점의문" data-astro-cid-krmc5xkp>약점·의문</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#재현-가능성" data-astro-cid-krmc5xkp>재현 가능성</a></li><li class="d3" data-astro-cid-krmc5xkp><a href="#우리-작업과의-연결" data-astro-cid-krmc5xkp>우리 작업과의 연결</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#내-생각" data-astro-cid-krmc5xkp>내 생각</a></li><li class="d2" data-astro-cid-krmc5xkp><a href="#관련-논문" data-astro-cid-krmc5xkp>관련 논문</a></li></ol></nav></div></article><aside class="after wrap" data-pagefind-ignore data-astro-cid-krmc5xkp><section aria-labelledby="related-h" data-astro-cid-krmc5xkp><h2 id="related-h" data-astro-cid-krmc5xkp>같은 태그의 글</h2><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-24" data-astro-cid-gc2g3jd6>2026년 12월 24일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/vitacdex-visuo-tactile-policy-learning-for/" data-astro-cid-gc2g3jd6>ViTacDex: Visuo-Tactile Policy Learning for Dexterous In-hand Object Reorientation</a></h3><p class="summary" data-astro-cid-gc2g3jd6>손바닥 받침 없이 손끝으로만 잡은 물체를 축-각도 지령만큼 돌린다. 시뮬에서 특권 정보로 학습한 선생을, 손목 카메라·간헐적 자세·손끝 촉각 특징·관절 각도만 받는 학생으로 증류하고, 가림과 자세 끊김을 학습에 넣는다. 실물 물체 10개 평균으로 버틴 시간은 시각 16.0초, 시각+촉각 19.3초(상한 20초)지만, 목표 도달 횟수는 2.49번 대 2.86번으로 차이가 작다. 촉각은 주로 놓치지 않게 하는 데 기여했고, 시험 횟수와 관절 토크 대조군은 없다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/in-hand-manipulation/" title="domain/robotics/in-hand-manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>손안 조작</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/tactile-sensing/" title="domain/robotics/tactile-sensing" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>촉각 센싱</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/dexterous-hand/" title="domain/robotics/dexterous-hand" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 손</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/task/object-rotation/" title="task/object-rotation" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>물체 회전</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>시뮬레이션-실제 전이</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/training/distillation/" title="method/training/distillation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>학습</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>지식 증류</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-10" data-astro-cid-gc2g3jd6>2026년 12월 10일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/closing-the-reality-gap-zero-shot/" data-astro-cid-gc2g3jd6>Closing the Reality Gap: Zero-Shot Sim-to-Real Deployment for Dexterous Force-Based Grasping and Manipulation</a></h3><p class="summary" data-astro-cid-gc2g3jd6>ByteDance Seed의 12자유도 5지 손 sim-to-real RL 레시피. 거리 기반 고속 촉각 시뮬레이션, 모터 전류를 접촉력 기준으로 정규화해 관절 토크로 대신하는 보정, 백래시·토크-속도 포화 무작위화로 명령 세기 쥐기와 큐브 회전을 실기에 그대로 옮긴다. 회전은 실기 ablation이 충실하지만, 쥐는 힘 추종의 실기 근거는 사진뿐이고 전류-토크 보정은 포화 구간을 무시한 직선이다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>시뮬레이션-실제 전이</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/system-identification/" title="method/system-identification" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>시스템 식별</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/dexterous-hand/" title="domain/robotics/dexterous-hand" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 손</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/dexterous-manipulation/" title="domain/robotics/dexterous-manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>정교한 조작</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/tactile-sensing/" title="domain/robotics/tactile-sensing" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>촉각 센싱</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/in-hand-manipulation/" title="domain/robotics/in-hand-manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>손안 조작</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-18" data-astro-cid-gc2g3jd6>2026년 12월 18일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/monocatch-learning-to-intercept-and-secure/" data-astro-cid-gc2g3jd6>MonoCatch: Learning to Intercept and Secure Thrown Objects with a Dexterous Hand</a></h3><p class="summary" data-astro-cid-gc2g3jd6>고정 RGB 카메라 한 대로 날아오는 물체를 로봇 손으로 받아 쥐고 바구니로 던진다. 학습한 깊이 사전값+중력 궤적 맞춤으로 만날 곳·때를 예측하고, 닿기 직전 손바닥 물러나기 보상과 손 정책에 팔의 현재 명령을 주는 다중 에이전트 RL을 쓴다. 시뮬레이션 잡기 79.55%(예측 제거 62.52%), 실기 88/120. 모든 변형이 99% 이상 닿아 차이는 닿은 뒤 쥐기에서 나지만, 물러나기의 상대 속도 감소는 2.5%뿐이고 실기에는 대조가 없다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/dexterous-hand/" title="domain/robotics/dexterous-hand" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 손</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>시뮬레이션-실제 전이</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/system-identification/" title="method/system-identification" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>시스템 식별</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/multiagent/" title="domain/multiagent" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>멀티에이전트 시스템</span></a></li></ul></div></article><article class="row" data-type="paper" data-astro-cid-gc2g3jd6><div class="meta" data-astro-cid-gc2g3jd6><span class="type" data-astro-cid-gc2g3jd6>논문</span><time datetime="2026-12-17" data-astro-cid-gc2g3jd6>2026년 12월 17일</time><span class="pending" data-astro-cid-gc2g3jd6>AI 정리, 검수 전</span></div><div class="body" data-astro-cid-gc2g3jd6><h3 class="title" data-astro-cid-gc2g3jd6="true"><a href="/ko/papers/intent-driven-shared-autonomy-enables-in-hand/" data-astro-cid-gc2g3jd6>Intent-Driven Shared Autonomy Enables In-Hand Manipulation in Dexterous Teleoperation</a></h3><p class="summary" data-astro-cid-gc2g3jd6>원격 조종에서 손가락 관절 대신 의도만 옮긴다. 장갑 손짓을 동작 어휘 10가지와 속도로 읽고, 시뮬레이션 RL 교사를 포인트 클라우드 학생으로 증류한 제어기가 손가락을 맞춘다. 실제 DG-5F 손 13작업에서 88/130(관절 직접 매핑 6/130). 사람의 시각 보정이 학생에게 없는 물체 자세를 메운다는 근거는 있지만, 기준선이 손안 조작에 약한 직접 매핑뿐이고 교사-학생 차이는 수치가 없다.</p><ul class="tags" data-astro-cid-gc2g3jd6><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/dexterous-hand/" title="domain/robotics/dexterous-hand" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>로봇 손</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/domain/robotics/in-hand-manipulation/" title="domain/robotics/in-hand-manipulation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>로보틱스</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>손안 조작</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/reinforcement-learning/" title="method/reinforcement-learning" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>강화학습</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/training/distillation/" title="method/training/distillation" data-astro-cid-jjfiepte><span class="parent" data-astro-cid-jjfiepte>학습</span><span class="sep" aria-hidden="true" data-astro-cid-jjfiepte>/</span><span class="leaf" data-astro-cid-jjfiepte>지식 증류</span></a></li><li data-astro-cid-gc2g3jd6><a class="tagpath" href="/ko/tags/method/sim-to-real/" title="method/sim-to-real" data-astro-cid-jjfiepte><span class="leaf" data-astro-cid-jjfiepte>시뮬레이션-실제 전이</span></a></li></ul></div></article></section></aside></main><footer class="wrap" data-astro-cid-hkbrpulz><p class="site-footer" data-astro-cid-hkbrpulz>Tech Blog</p></footer><dialog class="search" aria-label="글 검색" data-unavailable="검색 색인은 사이트를 빌드할 때 만들어집니다. npm run build 후 npm run preview 에서 확인하세요." data-astro-cid-ac66eqjo><div class="search-head" data-astro-cid-ac66eqjo><h2 data-astro-cid-ac66eqjo>글 검색</h2><button type="button" class="close" data-search-close data-astro-cid-ac66eqjo>닫기</button></div><div id="pagefind" class="search-body" data-astro-cid-ac66eqjo></div></dialog><script type="module">var e=document.querySelector(`dialog.search`),t=e.querySelector(`#pagefind`),n=!1;async function r(){if(!n){n=!0;try{let e=document.createElement(`link`);e.rel=`stylesheet`,e.href=`/pagefind/pagefind-ui.css`,document.head.append(e),await new Promise((e,t)=>{let n=document.createElement(`script`);n.src=`/pagefind/pagefind-ui.js`,n.onload=()=>e(),n.onerror=()=>t(Error(`pagefind missing`)),document.head.append(n)}),new PagefindUI({element:t,showSubResults:!0,showImages:!1,autofocus:!0})}catch{t.textContent=e.dataset.unavailable??``}}}function i(){e.showModal(),r(),t.querySelector(`input`)?.focus()}document.querySelectorAll(`[data-search-open]`).forEach(e=>e.addEventListener(`click`,i)),e.querySelector(`[data-search-close]`).addEventListener(`click`,()=>e.close()),e.addEventListener(`click`,t=>{t.target===e&&e.close()}),document.addEventListener(`keydown`,t=>{let n=t.target.tagName;e.open||n===`INPUT`||n===`TEXTAREA`||(t.key===`/`||(t.metaKey||t.ctrlKey)&&t.key.toLowerCase()===`k`)&&(t.preventDefault(),i())});</script></body></html><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_0_lang.C9cTWiA5.js"></script><script type="module" src="/_astro/_slug_.astro_astro_type_script_index_1_lang.BhCYdHk-.js"></script>
